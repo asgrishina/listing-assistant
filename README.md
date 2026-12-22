@@ -13,7 +13,7 @@ The autocomplete can save up to 64 % of the key presses for a title.
 |---|---|
 | 1. Image classifier: photo → category | Done |
 | 2. Title autocomplete: first words → next word | Done |
-| 3. REST API in a container | Planned |
+| 3. REST API in a container | Done |
 | 4. Pipeline with data and model versions | Planned |
 | 5. A/B test and monitoring dashboard (simulated traffic) | Planned |
 
@@ -169,12 +169,51 @@ fewer than 50 titles have uncertain values.
 - 76 % of the test titles are similar to a train title, because most products are Amazon's own brands. For other
   sellers, the value for new titles is the better estimate.
 
+## 3. REST API
+
+The website of the marketplace needs two answers, so the API has two functions.
+
+| Request | Input | Answer |
+|---|---|---|
+| `POST /category` | Photo (up to 10 MB) | Category, and the best three candidates with their confidence |
+| `POST /title` | Typed text and category | Up to three words that complete the text or come next |
+
+If the confidence is below the limit from Table 3, `category` is empty and the seller chooses from the candidates.
+Damaged images, files that are too large and unknown categories get a clear error. The API corrects the rotation of
+phone photos and puts transparent images on a white background, because the model learned from such photos.
+
+```bash
+docker build -t listing-assistant .          # needs the trained models in models/
+docker run --rm -p 8000:8000 listing-assistant
+
+curl -F photo=@photo.jpg localhost:8000/category
+curl -H 'content-type: application/json' \
+  -d '{"text": "Modern Round ", "category": "table_desk"}' localhost:8000/title
+# {"words":["End","Coffee","Nightstand"]}
+```
+
+The page `localhost:8000/docs` lets you try both functions in the browser.
+
+**Table 6.** Response times of the container on a laptop processor (8 threads, no GPU), measured with 400 test photos.
+A photo needs four times longer when four sellers send one at the same time, because all photos share one
+processor. More traffic needs more containers.
+
+| Request | 1 client: median (95 % below) | 4 clients: median (95 % below) | Requests per second |
+|---|---|---|---|
+| Photo | 22 ms (25 ms) | 95 ms (105 ms) | about 40 |
+| Title | 5 ms (7 ms) | 18 ms (24 ms) | about 200 |
+
+The container uses 450 MB of memory. It gives the same category as the offline evaluation for all 400 photos.
+
+**Decision.** The server uses CPU packages and training uses GPU packages. One lock file holds both sets, so the
+versions are fixed. The GPU packages alone would add several gigabytes to the image.
+
 ## Run it
 
 You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB of disk space.
 
 ```bash
-uv sync
+uv sync --extra gpu
 mkdir -p data/raw
 for name in listings images-small; do
   curl -o data/raw/abo-$name.tar https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-$name.tar
@@ -189,6 +228,8 @@ uv run python -m listing_assistant.evaluate_image  # reports/image_metrics.json 
 uv run python -m listing_assistant.titles          # clean the titles
 uv run python -m listing_assistant.train_text      # train the Transformer
 uv run python -m listing_assistant.evaluate_text   # reports/text_metrics.json and figure
+
+uv run uvicorn listing_assistant.api:app           # API without Docker
 
 uv run pytest
 ```

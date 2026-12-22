@@ -29,7 +29,7 @@ def train(table: pd.DataFrame, epochs: int = EPOCHS, verbose: bool = True, **siz
     random.seed(0)
     torch.manual_seed(0)
     parts = {s: table[table["split"] == s] for s in ["train", "val"]}
-    vocabulary = Vocabulary(parts["train"]["title"])
+    vocabulary = Vocabulary.from_titles(parts["train"]["title"])
     categories = sorted(table["category"].unique())
     words, category = encode(parts["train"], vocabulary, categories)
     unknown = categories.index(UNKNOWN)
@@ -80,8 +80,14 @@ def train(table: pd.DataFrame, epochs: int = EPOCHS, verbose: bool = True, **siz
 
 def main() -> None:
     table = pd.read_parquet(TITLES)
-    model, _, categories, log = train(table)
-    torch.save({"categories": categories, "weights": model.state_dict()}, MODEL)
+    model, vocabulary, categories, log = train(table)
+    contents = {
+        "categories": categories,
+        "words": vocabulary.words,
+        "display": vocabulary.display,
+        "weights": model.state_dict(),
+    }
+    torch.save(contents, MODEL)
     LOG.write_text(json.dumps(log, indent=1))
 
 

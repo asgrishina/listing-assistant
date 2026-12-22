@@ -1,0 +1,8 @@
+# Send only the files that the server needs. The data folder has 7 GB.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!models
+**/__pycache__

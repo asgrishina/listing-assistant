@@ -29,16 +29,22 @@ def split_words(title: str) -> list[tuple[str, bool]]:
 
 
 class Vocabulary:
-    def __init__(self, titles: pd.Series):
+    def __init__(self, words: list[str], display: dict[str, str]):
+        self.words = words
+        self.display = display  # most frequent spelling, for example "AmazonBasics"
+        self.index = {word: i for i, word in enumerate(words)}
+
+    @classmethod
+    def from_titles(cls, titles: pd.Series) -> "Vocabulary":
         written = Counter(m.group() for title in titles for m in WORD.finditer(title))
         count: Counter[str] = Counter()
-        self.display: dict[str, str] = {}  # most frequent spelling, for example "AmazonBasics"
+        display: dict[str, str] = {}
         for spelling, n in written.most_common():
             key = spelling.lower().replace("’", "'")
             count[key] += n
-            self.display.setdefault(key, spelling)
-        self.words = [RARE, END] + sorted(w for w, n in count.items() if n >= MIN_COUNT)
-        self.index = {word: i for i, word in enumerate(self.words)}
+            display.setdefault(key, spelling)
+        words = [RARE, END] + sorted(w for w, n in count.items() if n >= MIN_COUNT)
+        return cls(words, {word: display[word] for word in words[2:]})
 
     def __len__(self) -> int:
         return len(self.words)

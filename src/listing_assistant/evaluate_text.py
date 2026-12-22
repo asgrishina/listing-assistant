@@ -100,8 +100,8 @@ def milliseconds_on_cpu(model: TitleModel) -> float:
 def main() -> None:
     table = pd.read_parquet(TITLES)
     train, test = (table[table["split"] == s].reset_index(drop=True) for s in ["train", "test"])
-    vocabulary = Vocabulary(train["title"])
     saved_model = torch.load(MODEL)
+    vocabulary = Vocabulary(saved_model["words"], saved_model["display"])
     categories = saved_model["categories"]
     model = TitleModel(len(vocabulary), len(categories)).to(DEVICE)
     model.load_state_dict(saved_model["weights"])

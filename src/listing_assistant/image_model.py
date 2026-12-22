@@ -28,10 +28,14 @@ augment = v2.Compose(
 )
 
 
-def load_square(path: str) -> Image.Image:
+def square(image: Image.Image) -> Image.Image:
     """Pad to a square with white. A centre crop would cut long products such as shoes."""
+    return ImageOps.pad(image.convert("RGB"), (SIZE, SIZE), color="white")
+
+
+def load_square(path: str) -> Image.Image:
     with Image.open(path) as image:
-        return ImageOps.pad(image.convert("RGB"), (SIZE, SIZE), color="white")
+        return square(image)
 
 
 class Photos(Dataset):
@@ -52,7 +56,7 @@ def loader(photos: Photos, batch_size: int, **options) -> DataLoader:
     return DataLoader(photos, batch_size, num_workers=WORKERS, pin_memory=True, **options)
 
 
-def build_model(n_classes: int) -> nn.Module:
-    model = models.mobilenet_v3_large(weights=WEIGHTS)
+def build_model(n_classes: int, pretrained: bool = True) -> nn.Module:
+    model = models.mobilenet_v3_large(weights=WEIGHTS if pretrained else None)
     model.classifier[3] = nn.Linear(model.classifier[3].in_features, n_classes)
     return model

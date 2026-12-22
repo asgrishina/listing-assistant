@@ -22,6 +22,7 @@ TARGET_ACCURACY = 0.97
 TARGET_REJECTED = 0.90
 FIGURES = Path("reports/figures")
 METRICS = Path("reports/image_metrics.json")
+LIMIT = Path("models/confidence_limit.json")  # the API reads the limit from here
 BLUE, ORANGE, INK, MUTED = "#257de0", "#f47230", "#191919", "#666666"
 
 plt.rcParams |= {
@@ -140,6 +141,7 @@ def main() -> None:
     new_unknown = is_other & ~known_unknown
     accuracy_only = confidence_limit(confidence[is_val], correct[is_val], TARGET_ACCURACY)
     chosen = max(accuracy_only, float(np.quantile(confidence[known_unknown], TARGET_REJECTED)))
+    LIMIT.write_text(json.dumps({"confidence_limit": chosen}))
     for name, limit in {"accuracy_only": accuracy_only, "chosen": chosen}.items():
         accepted = confidence >= limit
         metrics[f"limit_{name}"] = {

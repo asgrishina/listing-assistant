@@ -13,7 +13,9 @@ def test_words_know_if_a_space_follows():
 
 
 def vocabulary() -> Vocabulary:
-    return Vocabulary(pd.Series(["red rug", "red ring", "red rope", "red rag", "Red rust"] * 3))
+    return Vocabulary.from_titles(
+        pd.Series(["red rug", "red ring", "red rope", "red rag", "Red rust"] * 3)
+    )
 
 
 def test_seller_types_until_the_word_is_among_three_suggestions():
