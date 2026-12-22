@@ -16,6 +16,7 @@ from torch import nn
 from listing_assistant.text_data import DEVICE, Vocabulary, simulate_typing
 from listing_assistant.text_model import TitleModel, encode, score_batches
 from listing_assistant.titles import TITLES, UNKNOWN
+from listing_assistant.tracking import record
 
 MODEL = Path("models/title_model.pt")
 LOG = Path("reports/text_training.json")
@@ -89,6 +90,8 @@ def main() -> None:
     }
     torch.save(contents, MODEL)
     LOG.write_text(json.dumps(log, indent=1))
+    settings = {"epochs": EPOCHS, "batch": BATCH, "learning_rate": LEARNING_RATE}
+    record("title_autocomplete", settings | {"hide_category": HIDE_CATEGORY}, log)
 
 
 if __name__ == "__main__":

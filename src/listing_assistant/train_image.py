@@ -15,6 +15,7 @@ from torch import nn
 
 from listing_assistant.features import DATASET
 from listing_assistant.image_model import Photos, build_model, loader
+from listing_assistant.tracking import record
 
 MODEL = Path("models/image_classifier.pt")
 LOG = Path("reports/image_training.json")
@@ -80,6 +81,8 @@ def main() -> None:
             best = score
             torch.save({"categories": categories, "weights": model.state_dict()}, MODEL)
     LOG.write_text(json.dumps(log, indent=1))
+    settings = {"epochs": EPOCHS, "batch": BATCH, "lr_backbone": LR_BACKBONE, "lr_head": LR_HEAD}
+    record("image_classifier", settings | {"train_photos": len(train)}, log)
 
     model.load_state_dict(torch.load(MODEL)["weights"])
     held_out = dataset[dataset["split"] != "train"]

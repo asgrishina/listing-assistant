@@ -1,34 +1,19 @@
 import json
 from io import BytesIO
 
-import pandas as pd
 import pytest
-import torch
 from fastapi.testclient import TestClient
 from PIL import Image
+from tiny_models import save_tiny_models
 
 from listing_assistant.api import app
 from listing_assistant.assistant import read_image
-from listing_assistant.image_model import build_model
-from listing_assistant.text_data import Vocabulary
-from listing_assistant.text_model import TitleModel
 
 
 @pytest.fixture(scope="module")
 def models(tmp_path_factory):
-    """Models with random weights: the tests check the API, not the quality of the answers."""
     folder = tmp_path_factory.mktemp("models")
-    categories = ["lamp", "rug", "sofa"]
-    weights = build_model(3, pretrained=False).state_dict()
-    torch.save({"categories": categories, "weights": weights}, folder / "image_classifier.pt")
-    v = Vocabulary.from_titles(pd.Series(["Red Rug", "Red Ring", "Red Lamp", "Blue Rope"] * 3))
-    title = {
-        "categories": [*categories, "unknown"],
-        "words": v.words,
-        "display": v.display,
-        "weights": TitleModel(len(v), 4).state_dict(),
-    }
-    torch.save(title, folder / "title_model.pt")
+    save_tiny_models(folder)
     return folder
 
 

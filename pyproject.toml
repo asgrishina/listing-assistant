@@ -18,7 +18,14 @@ gpu = ["torch", "torchvision"]  # for training
 
 [dependency-groups]
 dev = ["httpx", "pytest", "ruff"]
-train = ["matplotlib", "pyarrow", "scikit-learn"]
+train = [
+    "dvc>=3.67.1",
+    "matplotlib",
+    "mlflow>=3.19.0",
+    "prefect>=3.9.8",
+    "pyarrow",
+    "scikit-learn",
+]
 
 [tool.uv]
 default-groups = ["dev", "train"]

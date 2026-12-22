@@ -1,0 +1,254 @@
+schema: '2.0'
+stages:
+  download@listings:
+    cmd: curl --fail --create-dirs -o data/raw/abo-listings.tar 
+      https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar
+    outs:
+    - path: data/raw/abo-listings.tar
+      hash: md5
+      md5: 31d988132d19525733c152072e85a3d9
+      size: 87480320
+  download@images-small:
+    cmd: curl --fail --create-dirs -o data/raw/abo-images-small.tar 
+      https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-images-small.tar
+    outs:
+    - path: data/raw/abo-images-small.tar
+      hash: md5
+      md5: c7653176100349a579f3d42c3e0ab12c
+      size: 3253381120
+  images:
+    cmd: python -m listing_assistant.data
+    deps:
+    - path: data/raw/abo-images-small.tar
+      hash: md5
+      md5: c7653176100349a579f3d42c3e0ab12c
+      size: 3253381120
+    - path: data/raw/abo-listings.tar
+      hash: md5
+      md5: 31d988132d19525733c152072e85a3d9
+      size: 87480320
+    - path: src/listing_assistant/categories.py
+      hash: md5
+      md5: f3347c9b2cc0e54e3ce36d4344a725fd
+      size: 2829
+    - path: src/listing_assistant/data.py
+      hash: md5
+      md5: 3c8fb97c5103fb8b1eca8978dbb69b0b
+      size: 5856
+    outs:
+    - path: data/images.parquet
+      hash: md5
+      md5: 258c74725d30ee2fba224c93ae190149
+      size: 1629160
+  features:
+    cmd: python -m listing_assistant.features
+    deps:
+    - path: data/images.parquet
+      hash: md5
+      md5: 258c74725d30ee2fba224c93ae190149
+      size: 1629160
+    - path: src/listing_assistant/features.py
+      hash: md5
+      md5: 12962104558d237899f7fc6e34c0dd13
+      size: 2133
+    - path: src/listing_assistant/image_model.py
+      hash: md5
+      md5: 737aefe238b50a7376afaed3c7b995e1
+      size: 1999
+    outs:
+    - path: data/dataset.parquet
+      hash: md5
+      md5: 66b771ced20ec815e0b2e6184183aa20
+      size: 1481200
+    - path: data/features.npy
+      hash: md5
+      md5: 7a27d3cfbbcc4aad1f0db5e7cef8d036
+      size: 74346368
+  baselines:
+    cmd: python -m listing_assistant.baselines
+    deps:
+    - path: data/dataset.parquet
+      hash: md5
+      md5: 66b771ced20ec815e0b2e6184183aa20
+      size: 1481200
+    - path: data/features.npy
+      hash: md5
+      md5: 7a27d3cfbbcc4aad1f0db5e7cef8d036
+      size: 74346368
+    - path: src/listing_assistant/baselines.py
+      hash: md5
+      md5: dd665193483e7082ea00b86298ce503d
+      size: 1856
+    outs:
+    - path: data/probabilities_frozen.npy
+      hash: md5
+      md5: 73345e8b19ef367d1064e6ab6d185849
+      size: 1289352
+    - path: data/probabilities_thumbnail.npy
+      hash: md5
+      md5: b8f680d7c46f14d1c531bbca96205018
+      size: 1289352
+  train_image:
+    cmd: python -m listing_assistant.train_image
+    deps:
+    - path: data/dataset.parquet
+      hash: md5
+      md5: 66b771ced20ec815e0b2e6184183aa20
+      size: 1481200
+    - path: src/listing_assistant/image_model.py
+      hash: md5
+      md5: 737aefe238b50a7376afaed3c7b995e1
+      size: 1999
+    - path: src/listing_assistant/train_image.py
+      hash: md5
+      md5: 414f3f504115c4ef3c2c7ae5f157253f
+      size: 3430
+    outs:
+    - path: data/probabilities_finetuned.npy
+      hash: md5
+      md5: 5d70f4822da4c6ba579fe8d6f4fdf49a
+      size: 1289352
+    - path: models/image_classifier.pt
+      hash: md5
+      md5: 6aa8935f11897b9922ea422cdc4459fa
+      size: 17165629
+    - path: reports/image_training.json
+      hash: md5
+      md5: 999397e2b4184a1e39c80bc00ac0f8c1
+      size: 748
+  evaluate_image:
+    cmd: python -m listing_assistant.evaluate_image
+    deps:
+    - path: data/dataset.parquet
+      hash: md5
+      md5: 66b771ced20ec815e0b2e6184183aa20
+      size: 1481200
+    - path: data/probabilities_finetuned.npy
+      hash: md5
+      md5: 5d70f4822da4c6ba579fe8d6f4fdf49a
+      size: 1289352
+    - path: data/probabilities_frozen.npy
+      hash: md5
+      md5: 73345e8b19ef367d1064e6ab6d185849
+      size: 1289352
+    - path: data/probabilities_thumbnail.npy
+      hash: md5
+      md5: b8f680d7c46f14d1c531bbca96205018
+      size: 1289352
+    - path: src/listing_assistant/evaluate_image.py
+      hash: md5
+      md5: 0588ac2472347f5110e78b10049e9e3f
+      size: 8576
+    outs:
+    - path: models/confidence_limit.json
+      hash: md5
+      md5: cced8154e0a5664c9c7f28b29392aa82
+      size: 40
+    - path: reports/figures/image_categories.png
+      hash: md5
+      md5: c0df3973f7ef62055b6a5584fd7dfacc
+      size: 503195
+    - path: reports/figures/image_coverage.png
+      hash: md5
+      md5: f9c48c5392ad5f9982d250127dac1dca
+      size: 57624
+    - path: reports/figures/image_errors.png
+      hash: md5
+      md5: de30444863ebbfcdeea88c1c4deec810
+      size: 304909
+    - path: reports/figures/image_f1_by_category.png
+      hash: md5
+      md5: 1f9fa16096309f9c86dd5cd955edf780
+      size: 121113
+    - path: reports/image_metrics.json
+      hash: md5
+      md5: 0b67c4e1590327fd2e6d807f5198482d
+      size: 1367
+  titles:
+    cmd: python -m listing_assistant.titles
+    deps:
+    - path: data/images.parquet
+      hash: md5
+      md5: 258c74725d30ee2fba224c93ae190149
+      size: 1629160
+    - path: data/raw/abo-listings.tar
+      hash: md5
+      md5: 31d988132d19525733c152072e85a3d9
+      size: 87480320
+    - path: src/listing_assistant/categories.py
+      hash: md5
+      md5: f3347c9b2cc0e54e3ce36d4344a725fd
+      size: 2829
+    - path: src/listing_assistant/data.py
+      hash: md5
+      md5: 3c8fb97c5103fb8b1eca8978dbb69b0b
+      size: 5856
+    - path: src/listing_assistant/titles.py
+      hash: md5
+      md5: 43c667f83df6345ddf934a28c01a3ecf
+      size: 3119
+    outs:
+    - path: data/titles.parquet
+      hash: md5
+      md5: f4785291b220aedc3bd16fafe0cbb7a8
+      size: 2685273
+  train_text:
+    cmd: python -m listing_assistant.train_text
+    deps:
+    - path: data/titles.parquet
+      hash: md5
+      md5: f4785291b220aedc3bd16fafe0cbb7a8
+      size: 2685273
+    - path: src/listing_assistant/text_data.py
+      hash: md5
+      md5: 0fce48bc26a3ea7fdaa1503e7b098565
+      size: 5080
+    - path: src/listing_assistant/text_model.py
+      hash: md5
+      md5: 1e2039ea23a265a7c9b0d65bdaed179b
+      size: 2461
+    - path: src/listing_assistant/train_text.py
+      hash: md5
+      md5: 276ec01114dfeef7253606ab1f0f7063
+      size: 3707
+    outs:
+    - path: models/title_model.pt
+      hash: md5
+      md5: 0f4a7d800b9787e25d9bafe3ff7940e0
+      size: 15233893
+    - path: reports/text_training.json
+      hash: md5
+      md5: e57f8d756d94375d2f4acbfbc94ef5d4
+      size: 1946
+  evaluate_text:
+    cmd: python -m listing_assistant.evaluate_text
+    deps:
+    - path: data/titles.parquet
+      hash: md5
+      md5: f4785291b220aedc3bd16fafe0cbb7a8
+      size: 2685273
+    - path: models/title_model.pt
+      hash: md5
+      md5: 0f4a7d800b9787e25d9bafe3ff7940e0
+      size: 15233893
+    - path: src/listing_assistant/evaluate_text.py
+      hash: md5
+      md5: 34dffa4063e9f09ab476fa8967e5ff4c
+      size: 7043
+    - path: src/listing_assistant/ngram.py
+      hash: md5
+      md5: 4418cdc639484feb9c89957e867628e7
+      size: 2675
+    - path: src/listing_assistant/text_data.py
+      hash: md5
+      md5: 0fce48bc26a3ea7fdaa1503e7b098565
+      size: 5080
+    outs:
+    - path: reports/figures/text_saved_by_category.png
+      hash: md5
+      md5: 290d255a59e3cee8c5458e035a8e2ee1
+      size: 126844
+    - path: reports/text_metrics.json
+      hash: md5
+      md5: e2fb9f2647afa3c6d277a48964d0a915
+      size: 1419

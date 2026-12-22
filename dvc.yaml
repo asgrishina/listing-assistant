@@ -1,0 +1,88 @@
+# Run all steps that are out of date: uv run dvc repro
+stages:
+  download:
+    foreach: [listings, images-small]
+    do:
+      cmd: >-
+        curl --fail --create-dirs -o data/raw/abo-${item}.tar
+        https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-${item}.tar
+      outs:
+        - data/raw/abo-${item}.tar: { cache: false } # 3 GB: DVC keeps only the checksum
+
+  images:
+    cmd: python -m listing_assistant.data
+    deps:
+      - data/raw/abo-listings.tar
+      - data/raw/abo-images-small.tar
+      - src/listing_assistant/categories.py
+      - src/listing_assistant/data.py
+    outs: [data/images.parquet]
+  features:
+    cmd: python -m listing_assistant.features
+    deps:
+      - data/images.parquet
+      - src/listing_assistant/features.py
+      - src/listing_assistant/image_model.py
+    outs: [data/dataset.parquet, data/features.npy]
+  baselines:
+    cmd: python -m listing_assistant.baselines
+    deps: [data/dataset.parquet, data/features.npy, src/listing_assistant/baselines.py]
+    outs: [data/probabilities_thumbnail.npy, data/probabilities_frozen.npy]
+  train_image:
+    cmd: python -m listing_assistant.train_image
+    deps:
+      - data/dataset.parquet
+      - src/listing_assistant/image_model.py
+      - src/listing_assistant/train_image.py
+    outs:
+      - models/image_classifier.pt
+      - data/probabilities_finetuned.npy
+      - reports/image_training.json: { cache: false }
+  evaluate_image:
+    cmd: python -m listing_assistant.evaluate_image
+    deps:
+      - data/dataset.parquet
+      - data/probabilities_thumbnail.npy
+      - data/probabilities_frozen.npy
+      - data/probabilities_finetuned.npy
+      - src/listing_assistant/evaluate_image.py
+    outs:
+      - models/confidence_limit.json
+      - reports/figures/image_categories.png: { cache: false }
+      - reports/figures/image_coverage.png: { cache: false }
+      - reports/figures/image_errors.png: { cache: false }
+      - reports/figures/image_f1_by_category.png: { cache: false }
+    metrics:
+      - reports/image_metrics.json: { cache: false }
+
+  titles:
+    cmd: python -m listing_assistant.titles
+    deps:
+      - data/images.parquet
+      - data/raw/abo-listings.tar
+      - src/listing_assistant/categories.py
+      - src/listing_assistant/data.py
+      - src/listing_assistant/titles.py
+    outs: [data/titles.parquet]
+  train_text:
+    cmd: python -m listing_assistant.train_text
+    deps:
+      - data/titles.parquet
+      - src/listing_assistant/text_data.py
+      - src/listing_assistant/text_model.py
+      - src/listing_assistant/train_text.py
+    outs:
+      - models/title_model.pt
+      - reports/text_training.json: { cache: false }
+  evaluate_text:
+    cmd: python -m listing_assistant.evaluate_text
+    deps:
+      - data/titles.parquet
+      - models/title_model.pt
+      - src/listing_assistant/evaluate_text.py
+      - src/listing_assistant/ngram.py
+      - src/listing_assistant/text_data.py
+    outs:
+      - reports/figures/text_saved_by_category.png: { cache: false }
+    metrics:
+      - reports/text_metrics.json: { cache: false }
