@@ -7,11 +7,12 @@ category is hard to find.
 
 **Result so far.** The image model fills in the category for 89 % of new product photos, and 99.1 % of
 these categories agree with the seller label. It sends the other photos to the seller for a manual choice.
+The autocomplete can save up to 64 % of the key presses for a title.
 
 | Part | Status |
 |---|---|
 | 1. Image classifier: photo → category | Done |
-| 2. Title autocomplete | Planned |
+| 2. Title autocomplete: first words → next word | Done |
 | 3. REST API in a container | Planned |
 | 4. Pipeline with data and model versions | Planned |
 | 5. A/B test and monitoring dashboard (simulated traffic) | Planned |
@@ -105,6 +106,69 @@ labels in a catalogue. The other errors are mostly food against supplement.
 - Some fabric samples with a pattern remain in the furniture categories.
 - Most products are Amazon's own brands. Other sellers can have different products.
 
+## 2. Title autocomplete
+
+While the seller types, the system shows three words that can come next. The model also gets the category from
+the photo, so the same start of a title gives different suggestions (Table 4).
+
+**Table 4.** Best three suggestions of the Transformer for the same text in different categories. Compare the rows
+with the same text: only the category changes.
+
+| Category from the photo | Seller typed | Suggestions |
+|---|---|---|
+| handbag | Women's Leather | Tote, Sling, Crossbody |
+| footwear | Women's Leather | Slip, Ballet, Casual |
+| table_desk | Modern Round | End, Coffee, Nightstand |
+| unknown | Modern Round | Capped, Hanging, Family |
+
+### Data
+
+I use the English titles of the same dataset: 19,078 for training, 5,978 for validation and 6,181 for the test.
+Three steps keep the test realistic:
+
+- I remove template text such as "Amazon Brand -". No seller types it, and it is very easy to predict.
+- Each product family stays in the same split as in the image part.
+- I remove train titles that differ from a validation or test title only in numbers or punctuation.
+
+### Models and results
+
+I simulate a seller who types the test titles. The seller accepts the right word with one key as soon as it is on
+the screen. The measure is the share of key presses saved. A title needs 70 key presses on average without help.
+The highest possible value is 78 %, because each word needs at least one key press.
+
+**Table 5.** Key presses saved on the test titles. "New titles" are the 24 % of test titles that share less than half
+of their words with any train title. The Transformer is better than the n-gram model, and the difference is larger
+for new titles. The 95 % interval of each value is about ±0.4 percentage points.
+
+| Model | All titles | New titles | Right word shown before the first letter |
+|---|---|---|---|
+| Most frequent words | 43.1 % | 39.6 % | 14.7 % |
+| N-gram (counts of up to 6 words) | 62.6 % | 51.6 % | 63.7 % |
+| Transformer without category | 62.9 % | 53.5 % | 63.1 % |
+| **Transformer** | **63.9 %** | **54.2 %** | **66.0 %** |
+| Transformer and n-gram together | 64.7 % | 54.5 % | 68.9 % |
+
+- **A simple model is almost as good.** The n-gram model is only 1.3 points behind the Transformer. Catalogue
+  titles follow fixed patterns, and 19,000 titles are few for a neural network.
+- **The category helps** by 1.0 point.
+- **I plan to use the Transformer alone in the API.** The combination is 0.7 points better, but it needs a second
+  model in memory. The Transformer has 3.8 million parameters and needs 2.4 ms for one suggestion on a CPU.
+
+![Key presses saved for each category](reports/figures/text_saved_by_category.png)
+
+**Figure 5.** Key presses saved for each category, from best to worst. The line shows the gain of the Transformer over
+the n-gram model. Phone cases have fixed title patterns, so both models are equally good there. Categories with
+fewer than 50 titles have uncertain values.
+
+### Limits
+
+- The simulated seller always sees and accepts the right word. Real sellers save less.
+- A word that is not in the vocabulary of 5,298 words gets no suggestion.
+- The test uses the category from the source data. In the product, the photo model gives it and is sometimes wrong
+  or not sure.
+- 76 % of the test titles are similar to a train title, because most products are Amazon's own brands. For other
+  sellers, the value for new titles is the better estimate.
+
 ## Run it
 
 You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB of disk space.
@@ -121,6 +185,11 @@ uv run python -m listing_assistant.features        # pretrained features, remova
 uv run python -m listing_assistant.baselines       # two reference models
 uv run python -m listing_assistant.train_image     # fine-tuning
 uv run python -m listing_assistant.evaluate_image  # reports/image_metrics.json and figures
+
+uv run python -m listing_assistant.titles          # clean the titles
+uv run python -m listing_assistant.train_text      # train the Transformer
+uv run python -m listing_assistant.evaluate_text   # reports/text_metrics.json and figure
+
 uv run pytest
 ```
 

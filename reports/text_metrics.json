@@ -1,0 +1,82 @@
+{
+ "test_titles": 6181,
+ "vocabulary": 5298,
+ "familiar_titles": 0.763,
+ "models": {
+  "popular_words": {
+   "saved": 0.4313,
+   "saved_95": [
+    0.429,
+    0.4338
+   ],
+   "shown_before_first_letter": 0.1473,
+   "saved_familiar": 0.4428,
+   "saved_new": 0.3955
+  },
+  "ngram_without_category": {
+   "saved": 0.6198,
+   "saved_95": [
+    0.6164,
+    0.6234
+   ],
+   "shown_before_first_letter": 0.6368,
+   "saved_familiar": 0.6563,
+   "saved_new": 0.5058
+  },
+  "ngram": {
+   "saved": 0.6259,
+   "saved_95": [
+    0.6226,
+    0.6294
+   ],
+   "shown_before_first_letter": 0.6371,
+   "saved_familiar": 0.6611,
+   "saved_new": 0.5158
+  },
+  "transformer_without_category": {
+   "saved": 0.6295,
+   "saved_95": [
+    0.6265,
+    0.633
+   ],
+   "shown_before_first_letter": 0.6315,
+   "saved_familiar": 0.6598,
+   "saved_new": 0.5347
+  },
+  "transformer": {
+   "saved": 0.6393,
+   "saved_95": [
+    0.6362,
+    0.6426
+   ],
+   "shown_before_first_letter": 0.6595,
+   "saved_familiar": 0.6703,
+   "saved_new": 0.5423
+  },
+  "mixed": {
+   "saved": 0.6467,
+   "saved_95": [
+    0.6436,
+    0.65
+   ],
+   "shown_before_first_letter": 0.6892,
+   "saved_familiar": 0.6794,
+   "saved_new": 0.5446
+  }
+ },
+ "difference_95": {
+  "transformer_minus_ngram": [
+   0.0124,
+   0.0144
+  ],
+  "category_for_transformer": [
+   0.0094,
+   0.0101
+  ],
+  "mixed_minus_transformer": [
+   0.0069,
+   0.008
+  ]
+ },
+ "transformer_ms_on_cpu": 2.4
+}

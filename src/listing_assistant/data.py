@@ -72,6 +72,16 @@ def assign_families(listings: pd.DataFrame) -> pd.Series:
     return pd.Series(pd.factorize(pd.Series(roots))[0], index=listings.index)
 
 
+def load_listings() -> pd.DataFrame:
+    files = sorted((extract("listings") / "listings/metadata").glob("*.json.gz"))
+    with ProcessPoolExecutor(4) as pool:
+        listings = pd.DataFrame(
+            [row for rows in pool.map(read_listing_file, files) for row in rows]
+        )
+    listings["family"] = assign_families(listings)
+    return listings
+
+
 def clean(listings: pd.DataFrame) -> pd.DataFrame:
     """Keep listings with a known category, a photo and an unambiguous label."""
     df = listings.assign(category=listings["label"].map(LABEL_TO_CATEGORY))
@@ -121,12 +131,7 @@ def split(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    files = sorted((extract("listings") / "listings/metadata").glob("*.json.gz"))
-    with ProcessPoolExecutor(4) as pool:
-        listings = pd.DataFrame(
-            [row for rows in pool.map(read_listing_file, files) for row in rows]
-        )
-    listings["family"] = assign_families(listings)
+    listings = load_listings()
 
     images = extract("images-small") / "images"
     paths = pd.read_csv(images / "metadata/images.csv.gz").set_index("image_id")["path"]
