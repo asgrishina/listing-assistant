@@ -1,0 +1,95 @@
+{
+ "test_photos": 4283,
+ "models": {
+  "thumbnail": {
+   "val_macro_f1": 0.495,
+   "test_macro_f1": 0.483,
+   "test_macro_f1_95": [
+    0.466,
+    0.499
+   ],
+   "test_accuracy": 0.64,
+   "test_top3_accuracy": 0.806
+  },
+  "frozen": {
+   "val_macro_f1": 0.879,
+   "test_macro_f1": 0.873,
+   "test_macro_f1_95": [
+    0.855,
+    0.888
+   ],
+   "test_accuracy": 0.941,
+   "test_top3_accuracy": 0.985
+  },
+  "finetuned": {
+   "val_macro_f1": 0.908,
+   "test_macro_f1": 0.91,
+   "test_macro_f1_95": [
+    0.896,
+    0.923
+   ],
+   "test_accuracy": 0.962,
+   "test_top3_accuracy": 0.989
+  }
+ },
+ "finetuned_minus_frozen_95": [
+  0.024,
+  0.052
+ ],
+ "limit_accuracy_only": {
+  "confidence_limit": 0.364,
+  "coverage": 0.982,
+  "accuracy": 0.971,
+  "unknown_products_rejected": 0.553,
+  "unknown_products": 627
+ },
+ "limit_chosen": {
+  "confidence_limit": 0.765,
+  "coverage": 0.894,
+  "accuracy": 0.991,
+  "unknown_products_rejected": 0.93,
+  "unknown_products": 627
+ },
+ "top_confusions": [
+  [
+   "supplement",
+   "food",
+   17
+  ],
+  [
+   "food",
+   "supplement",
+   15
+  ],
+  [
+   "chair_stool",
+   "sofa",
+   7
+  ],
+  [
+   "table_desk",
+   "cabinet_dresser",
+   7
+  ],
+  [
+   "drinking_cup",
+   "planter_vase",
+   6
+  ],
+  [
+   "cabinet_dresser",
+   "shelf",
+   6
+  ],
+  [
+   "sofa",
+   "chair_stool",
+   4
+  ],
+  [
+   "cabinet_dresser",
+   "table_desk",
+   4
+  ]
+ ]
+}
