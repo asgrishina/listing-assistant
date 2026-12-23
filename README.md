@@ -5,7 +5,7 @@ A seller uploads a product photo. The system suggests the category and completes
 **Problem.** Sellers choose categories and type titles by hand. This is slow, and a product in the wrong
 category is hard to find.
 
-**Result so far.** The image model fills in the category for 89 % of new product photos, and 99.1 % of
+**Result so far.** The image model fills in the category for 90 % of new product photos, and 99.0 % of
 these categories agree with the seller label. It sends the other photos to the seller for a manual choice.
 The autocomplete can save up to 64 % of the key presses for a title.
 
@@ -14,7 +14,7 @@ The autocomplete can save up to 64 % of the key presses for a title.
 | 1. Image classifier: photo → category | Done |
 | 2. Title autocomplete: first words → next word | Done |
 | 3. REST API in a container | Done |
-| 4. Pipeline with data and model versions | Planned |
+| 4. Pipeline with data and model versions | Done |
 | 5. A/B test and monitoring dashboard (simulated traffic) | Planned |
 
 ## 1. Image classifier
@@ -49,23 +49,24 @@ per product family.
 ### Models
 
 **Table 2.** Test results. The fine-tuned network is the best model. The 95 % interval of its gain over frozen
-features is 0.024 to 0.052 macro-F1, so the gain is not a random effect of the test sample.
+features is 0.016 to 0.041 macro-F1, so the gain is not a random effect of the test sample.
 
 | Model | Macro-F1 (95 % interval) | Accuracy | Correct category in top 3 |
 |---|---|---|---|
-| 12 × 12 pixel thumbnail + logistic regression | 0.483 (0.466–0.499) | 64.0 % | 80.6 % |
-| Frozen MobileNetV3 features + logistic regression | 0.873 (0.855–0.888) | 94.1 % | 98.5 % |
-| **Fine-tuned MobileNetV3** | **0.910 (0.896–0.923)** | **96.2 %** | **98.9 %** |
+| 12 × 12 pixel thumbnail + logistic regression | 0.485 (0.468–0.502) | 64.1 % | 80.5 % |
+| Frozen MobileNetV3 features + logistic regression | 0.881 (0.864–0.896) | 94.4 % | 98.6 % |
+| **Fine-tuned MobileNetV3** | **0.910 (0.894–0.922)** | **96.0 %** | **98.7 %** |
 
-I chose MobileNetV3-Large because it is small (17 MB). It trains in 20 minutes on a GTX 1050 with 2 GB of
+I chose MobileNetV3-Large because it is small (17 MB). It trains in about 20 minutes on a GTX 1050 with 2 GB of
 memory, and a small network is a good fit for a server without a GPU.
 
 ![F1 for each category](reports/figures/image_f1_by_category.png)
 
 **Figure 2.** F1 for each category, from best to worst. The line between the points shows the gain from
-fine-tuning. The gain is largest for beds, table/desk and lights. `cabinet_dresser` and `supplement` stay weak:
-cabinets look like shelves and tables, and the source labels similar bottles as food or as supplement. Categories
-with fewer than 50 test photos have uncertain values.
+fine-tuning. The gain is largest for cabinets, tables, shelves, lamps and planters. For a few small categories, such
+as light bulbs, the frozen features are slightly better. `cabinet_dresser` and `supplement` stay weak: cabinets look
+like shelves and tables, and the source labels similar bottles as food or as supplement. Categories with fewer than
+50 test photos have uncertain values.
 
 ### When does the system decide alone?
 
@@ -75,14 +76,14 @@ test photos, with two rules:
 1. At least 97 % of the automatic categories are correct.
 2. At least 90 % of products of unknown types (for example, tools) are rejected.
 
-**Table 3.** Effect of the limit. Accuracy alone is not a sufficient rule: it accepts 45 % of unknown products.
+**Table 3.** Effect of the limit. Accuracy alone is not a sufficient rule: it accepts 46 % of unknown products.
 I added the second rule after the first evaluation showed this problem. "Unknown products" are 627 photos of five
 product types that were not used for training or for the choice of the limit.
 
 | Rule | Limit | Automatic | Correct | Unknown products rejected |
 |---|---|---|---|---|
-| Accuracy only | 0.364 | 98.2 % | 97.1 % | 55.3 % |
-| **Accuracy and unknown products** | **0.765** | **89.4 %** | **99.1 %** | **93.0 %** |
+| Accuracy only | 0.358 | 98.4 % | 97.0 % | 54.4 % |
+| **Accuracy and unknown products** | **0.737** | **89.7 %** | **99.0 %** | **91.4 %** |
 
 ![Accuracy against the share of automatic categories](reports/figures/image_coverage.png)
 
@@ -94,9 +95,10 @@ quickly.
 
 ![Most confident errors](reports/figures/image_errors.png)
 
-**Figure 4.** The 16 most confident errors on the test photos. In at least 7 of them the seller label is wrong and
-the model is right: for example, earrings with the label `ring`. The model can therefore also help to find wrong
-labels in a catalogue. The other errors are mostly food against supplement.
+**Figure 4.** The 16 most confident errors on the test photos. The first line above each photo is the seller label,
+and the line with the arrow is the answer of the model. In at least 9 photos the seller label is wrong and the model
+is right: for example, batteries with the label `food` and earrings with the label `ring`. The model can therefore
+also help to find wrong labels in a catalogue. Most of the other errors are food against supplement.
 
 ### Limits
 
@@ -145,14 +147,14 @@ for new titles. The 95 % interval of each value is about ±0.4 percentage points
 | Most frequent words | 43.1 % | 39.6 % | 14.7 % |
 | N-gram (counts of up to 6 words) | 62.6 % | 51.6 % | 63.7 % |
 | Transformer without category | 62.9 % | 53.5 % | 63.1 % |
-| **Transformer** | **63.9 %** | **54.2 %** | **66.0 %** |
+| **Transformer** | **63.9 %** | **54.3 %** | **66.0 %** |
 | Transformer and n-gram together | 64.7 % | 54.5 % | 68.9 % |
 
 - **A simple model is almost as good.** The n-gram model is only 1.3 points behind the Transformer. Catalogue
   titles follow fixed patterns, and 19,000 titles are few for a neural network.
 - **The category helps** by 1.0 point.
-- **I plan to use the Transformer alone in the API.** The combination is 0.7 points better, but it needs a second
-  model in memory. The Transformer has 3.8 million parameters and needs 2.4 ms for one suggestion on a CPU.
+- **The API uses the Transformer alone.** The combination is 0.8 points better, but it needs a second
+  model in memory. The Transformer has 3.8 million parameters and needs about 3 ms for one suggestion on a CPU.
 
 ![Key presses saved for each category](reports/figures/text_saved_by_category.png)
 
@@ -194,19 +196,87 @@ curl -H 'content-type: application/json' \
 
 The page `localhost:8000/docs` lets you try both functions in the browser.
 
-**Table 6.** Response times of the container on a laptop processor (8 threads, no GPU), measured with 400 test photos.
-A photo needs four times longer when four sellers send one at the same time, because all photos share one
-processor. More traffic needs more containers.
+**Table 6.** Median response times of the container on a laptop processor (8 threads, no GPU) with 400 test photos.
+Each cell shows two measurements: on a cool computer, and on a warm computer with other programs open. A warm
+processor reduces its speed, so the second value is higher. A photo needs four times longer when four sellers send
+one at the same time, because all photos share one processor. More traffic needs more containers.
 
-| Request | 1 client: median (95 % below) | 4 clients: median (95 % below) | Requests per second |
+| Request | 1 client | 4 clients | Requests per second |
 |---|---|---|---|
-| Photo | 22 ms (25 ms) | 95 ms (105 ms) | about 40 |
-| Title | 5 ms (7 ms) | 18 ms (24 ms) | about 200 |
+| Photo | 22 ms / 37 ms | 95 ms / 161 ms | 45 / 24 |
+| Title | 5 ms / 8 ms | 18 ms / 26 ms | 212 / 124 |
 
-The container uses 450 MB of memory. It gives the same category as the offline evaluation for all 400 photos.
+The container uses about 450 MB of memory. It gives the same category as the offline evaluation for all 400 photos.
 
 **Decision.** The server uses CPU packages and training uses GPU packages. One lock file holds both sets, so the
 versions are fixed. The GPU packages alone would add several gigabytes to the image.
+
+## 4. Pipeline and versions
+
+A company must be able to repeat the training, to update the models and to go back to an older version. Four tools do
+this, and each tool has one task.
+
+**Table 7.** Tools of the pipeline.
+
+| Tool | Task |
+|---|---|
+| [DVC](https://dvc.org) | Knows the steps (Figure 6), runs only the steps that changed, and stores each version of the data files and models |
+| [MLflow](https://mlflow.org) | Records the settings and the learning curve of each training |
+| [Prefect](https://www.prefect.io) | Runs the retraining on a schedule and applies the quality gate |
+| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code, runs the tests, builds the container and sends a request to it |
+
+```mermaid
+flowchart LR
+    download --> images --> features --> train_image --> evaluate_image
+    features --> baselines --> evaluate_image
+    images --> titles --> train_text --> evaluate_text
+```
+
+**Figure 6.** Steps of the pipeline. An arrow means "is an input for". If I change only the title model, DVC runs only
+`train_text` and `evaluate_text`. All steps together need about one hour.
+
+### Quality gate
+
+The flow in [retrain.py](src/listing_assistant/retrain.py) runs the steps and compares the test results with the last
+accepted version. If one value of Table 8 falls by more than the permitted loss, the flow restores the old models,
+reports and data. It also does this when a step fails.
+
+**Table 8.** Values of the quality gate, and the result when I repeated all steps. The first three columns show that
+the results are reproducible. The permitted loss is two standard errors of the value on the test data, rounded up. A
+smaller change can be chance.
+
+| Value | First training | Repeated training | Permitted loss |
+|---|---|---|---|
+| Macro-F1 of the image model | 0.910 | 0.910 | 0.015 |
+| Correct automatic categories | 99.1 % | 99.0 % | 0.5 points |
+| Share of automatic categories | 89.4 % | 89.7 % | 1 point |
+| Unknown products rejected | 93.0 % | 91.4 % | 2.5 points |
+| Key presses saved | 63.9 % | 63.9 % | 0.5 points |
+
+**Table 9.** Tests of the flow. After the second and the third test, the checksums of all models, data tables and
+reports were the same as before.
+
+| Test | Result |
+|---|---|
+| Nothing changed | No step runs, the version stays |
+| A step fails on purpose | The flow restores the last version |
+| Title model with 1 epoch instead of 20 | It saves only 54.3 % of the key presses. The flow rejects it and restores the last version |
+
+### What the repetition showed
+
+- **The first baseline was not stable.** The frozen features had a macro-F1 of 0.873 at first and 0.880 in the
+  repetition, with the same data. Two settings were almost equally good, and rounding differences decided between them.
+  A more exact solution removed this effect. The correct gain of fine-tuning is 2.9 points, not 3.7.
+- **My first gate was too strict.** It permitted a loss of 1 point for each value and rejected the repeated model
+  because of the unknown products. But this value uses only 627 photos, and two standard errors are 2 points. Now each
+  value has its own limit.
+
+### Limits
+
+- The dataset does not change, so a scheduled run normally finds nothing to do. In a real marketplace, the download step
+  would get the new listings.
+- The gate compares with the last accepted version, so several small losses can add up.
+- The stored versions are only on my computer. Another person must run all steps to get the models.
 
 ## Run it
 
@@ -214,25 +284,24 @@ You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB 
 
 ```bash
 uv sync --extra gpu
-mkdir -p data/raw
-for name in listings images-small; do
-  curl -o data/raw/abo-$name.tar https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-$name.tar
-done
-
-uv run python -m listing_assistant.data            # clean the listings and split by family
-uv run python -m listing_assistant.features        # pretrained features, removal of similar photos
-uv run python -m listing_assistant.baselines       # two reference models
-uv run python -m listing_assistant.train_image     # fine-tuning
-uv run python -m listing_assistant.evaluate_image  # reports/image_metrics.json and figures
-
-uv run python -m listing_assistant.titles          # clean the titles
-uv run python -m listing_assistant.train_text      # train the Transformer
-uv run python -m listing_assistant.evaluate_text   # reports/text_metrics.json and figure
+uv run dvc repro                                   # download the data (3 GB) and run all steps
+uv run pytest
 
 uv run uvicorn listing_assistant.api:app           # API without Docker
-
-uv run pytest
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db    # training records on localhost:5000
 ```
+
+Retraining with the quality gate, once or each Monday:
+
+```bash
+uv run python -m listing_assistant.retrain
+
+uv run prefect server start                        # in a second terminal, page on localhost:4200
+PREFECT_API_URL=http://127.0.0.1:4200/api uv run python -m listing_assistant.retrain --serve
+```
+
+If the computer stops during a retraining, go back to the last version with
+`git restore dvc.lock reports && uv run dvc checkout --force`.
 
 ## Data credit
 

@@ -1,7 +1,9 @@
-"""Retrain on a schedule, and keep the new models only if they are not worse.
+"""Retrain, and keep the new models only if they are not worse.
 
 Run once: python -m listing_assistant.retrain
-Run every Monday at 03:00: python -m listing_assistant.retrain --serve
+Run all steps again, also if nothing changed: python -m listing_assistant.retrain --force
+Run every Monday at 03:00 UTC: python -m listing_assistant.retrain --serve
+The schedule needs a Prefect server, see the README.
 """
 
 import json
@@ -93,6 +95,7 @@ def retrain(force: bool = False) -> bool:
 
 if __name__ == "__main__":
     if "--serve" in sys.argv:
-        retrain.serve(name="weekly", cron="0 3 * * 1")
+        # Two runs at the same time would overwrite the files of each other.
+        retrain.serve(name="weekly", cron="0 3 * * 1", limit=1)
     else:
         retrain(force="--force" in sys.argv)
