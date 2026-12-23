@@ -12,7 +12,7 @@ COPY src src
 RUN uv sync --frozen --no-default-groups --extra cpu --no-editable --no-cache
 COPY models models
 
-RUN useradd --no-create-home app
+RUN useradd --no-create-home app && mkdir logs && chown app logs
 USER app
 EXPOSE 8000
 HEALTHCHECK --start-period=30s CMD [".venv/bin/python", "-c", \

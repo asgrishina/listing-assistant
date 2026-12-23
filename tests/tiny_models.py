@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 import torch
+from torch import nn
 
 from listing_assistant.image_model import build_model
 from listing_assistant.text_data import Vocabulary
@@ -17,8 +18,14 @@ from listing_assistant.text_model import TitleModel
 
 def save_tiny_models(folder: Path) -> None:
     categories = ["lamp", "rug", "sofa"]
-    weights = build_model(3, pretrained=False).state_dict()
-    torch.save({"categories": categories, "weights": weights}, folder / "image_classifier.pt")
+    network = build_model(3, pretrained=False)
+    contents = {"categories": categories, "weights": network.state_dict()}
+    torch.save(contents, folder / "image_classifier.pt")
+    network.classifier = nn.Linear(network.classifier[0].in_features, 3)
+    contents = {"categories": categories, "weights": network.state_dict()}
+    torch.save(contents, folder / "image_baseline.pt")
+    limits = {"image_classifier": 0.5, "image_baseline": 0.5}
+    (folder / "confidence_limits.json").write_text(json.dumps(limits))
     v = Vocabulary.from_titles(pd.Series(["Red Rug", "Red Ring", "Red Lamp", "Blue Rope"] * 3))
     title = {
         "categories": [*categories, "unknown"],
@@ -27,7 +34,6 @@ def save_tiny_models(folder: Path) -> None:
         "weights": TitleModel(len(v), 4).state_dict(),
     }
     torch.save(title, folder / "title_model.pt")
-    (folder / "confidence_limit.json").write_text(json.dumps({"confidence_limit": 0.5}))
 
 
 if __name__ == "__main__":

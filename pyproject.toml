@@ -8,6 +8,7 @@ dependencies = [
     "fastapi",
     "pandas",
     "pillow",
+    "prometheus-client>=0.27.0",
     "python-multipart",
     "uvicorn",
 ]
@@ -20,11 +21,13 @@ gpu = ["torch", "torchvision"]  # for training
 dev = ["httpx", "pytest", "ruff"]
 train = [
     "dvc>=3.67.1",
+    "httpx>=0.29.0",
     "matplotlib",
     "mlflow>=3.19.0",
     "prefect>=3.9.8",
     "pyarrow",
     "scikit-learn",
+    "scipy>=1.18.1",
     "threadpoolctl>=3.8.0",
 ]
 

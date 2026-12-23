@@ -27,7 +27,10 @@ stages:
   baselines:
     cmd: python -m listing_assistant.baselines
     deps: [data/dataset.parquet, data/features.npy, src/listing_assistant/baselines.py]
-    outs: [data/probabilities_thumbnail.npy, data/probabilities_frozen.npy]
+    outs:
+      - data/probabilities_thumbnail.npy
+      - data/probabilities_frozen.npy
+      - models/image_baseline.pt
   train_image:
     cmd: python -m listing_assistant.train_image
     deps:
@@ -47,7 +50,7 @@ stages:
       - data/probabilities_finetuned.npy
       - src/listing_assistant/evaluate_image.py
     outs:
-      - models/confidence_limit.json
+      - models/confidence_limits.json
       - reports/figures/image_categories.png: { cache: false }
       - reports/figures/image_coverage.png: { cache: false }
       - reports/figures/image_errors.png: { cache: false }

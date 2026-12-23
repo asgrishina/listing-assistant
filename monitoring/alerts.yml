@@ -1,0 +1,35 @@
+# The time windows are short, because the simulated sellers send a day of traffic in minutes.
+groups:
+  - name: listing-assistant
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 30s
+        annotations:
+          summary: The API does not answer.
+
+      - alert: ServerErrors
+        expr: >
+          sum(rate(answer_seconds_count{status=~"5.."}[2m]))
+          / sum(rate(answer_seconds_count[2m])) > 0.01
+        for: 1m
+        annotations:
+          summary: More than 1 % of the requests end with a server error.
+
+      - alert: SlowPhotos
+        expr: >
+          histogram_quantile(0.95,
+          sum by (le) (rate(answer_seconds_bucket{path="/category"}[2m]))) > 0.5
+        for: 1m
+        annotations:
+          summary: 5 % of the photos need more than 0.5 seconds.
+
+      # The model has no true categories in production, so nobody can measure its accuracy live.
+      # But if sellers send new kinds of photos, the model is less sure. This is visible at once.
+      - alert: FewAutomaticCategories
+        expr: >
+          sum(rate(photos_total{category!="manual"}[2m])) / sum(rate(photos_total[2m])) < 0.6
+          and sum(increase(photos_total[2m])) > 100
+        for: 1m
+        annotations:
+          summary: Less than 60 % of the photos get an automatic category. Look at the new photos.

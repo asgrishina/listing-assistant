@@ -77,8 +77,8 @@ stages:
       size: 74346368
     - path: src/listing_assistant/baselines.py
       hash: md5
-      md5: 33f0f56bcdcfd38a80f7719823e6667d
-      size: 2267
+      md5: ee84cd9c7248eaa9067f7354c4756e94
+      size: 3208
     outs:
     - path: data/probabilities_frozen.npy
       hash: md5
@@ -88,6 +88,10 @@ stages:
       hash: md5
       md5: bcc4652b0d323653f2d8b35c85b64597
       size: 1289352
+    - path: models/image_baseline.pt
+      hash: md5
+      md5: a842bcd2a8872090393472c5d4b8f864
+      size: 12202423
   train_image:
     cmd: python -m listing_assistant.train_image
     deps:
@@ -137,13 +141,13 @@ stages:
       size: 1289352
     - path: src/listing_assistant/evaluate_image.py
       hash: md5
-      md5: 8f2277dc4aee1ea5646725901ad2e233
-      size: 8566
+      md5: 103cdb62b3a2e303d0834b1cc3e270da
+      size: 9195
     outs:
-    - path: models/confidence_limit.json
+    - path: models/confidence_limits.json
       hash: md5
-      md5: 5abd1c985cfd6249dc729d16bb6d7f1a
-      size: 40
+      md5: 78217f771b395de5cb75267374e3a842
+      size: 78
     - path: reports/figures/image_categories.png
       hash: md5
       md5: c0df3973f7ef62055b6a5584fd7dfacc
@@ -162,8 +166,8 @@ stages:
       size: 120970
     - path: reports/image_metrics.json
       hash: md5
-      md5: 01c17da0712ab756e7d437228000a981
-      size: 1355
+      md5: 5abb7d80888322f79846bd354019121c
+      size: 1513
   titles:
     cmd: python -m listing_assistant.titles
     deps:

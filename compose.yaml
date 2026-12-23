@@ -1,0 +1,40 @@
+# API, Prometheus (measurements and alerts) and Grafana (dashboard on http://localhost:3000).
+# During an A/B test, half of the sellers get the simple image model: SHARE_B=0.5 docker compose up
+services:
+  api:
+    build: .
+    image: listing-assistant
+    environment:
+      SHARE_B: ${SHARE_B:-1}
+    volumes:
+      - events:/app/logs
+    ports:
+      - 127.0.0.1:8000:8000
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - 127.0.0.1:9090:9090
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      # Everyone can look at the dashboard. Nobody can log in or change it.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/dashboard.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./monitoring/grafana/datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./monitoring/grafana/provider.yml:/etc/grafana/provisioning/dashboards/files.yml:ro
+      - ./monitoring/grafana/dashboard.json:/etc/grafana/dashboards/dashboard.json:ro
+    ports:
+      - 127.0.0.1:3000:3000
+
+volumes:
+  events:

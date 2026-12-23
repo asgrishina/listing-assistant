@@ -22,7 +22,7 @@ TARGET_ACCURACY = 0.97
 TARGET_REJECTED = 0.90
 FIGURES = Path("reports/figures")
 METRICS = Path("reports/image_metrics.json")
-LIMIT = Path("models/confidence_limit.json")  # the API reads the limit from here
+LIMITS = Path("models/confidence_limits.json")  # the API reads the limits from here
 BLUE, ORANGE, INK, MUTED = "#257de0", "#f47230", "#191919", "#666666"
 
 plt.rcParams |= {
@@ -134,23 +134,34 @@ def main() -> None:
         "finetuned_minus_frozen_95": intervals["finetuned_minus_frozen"],
     }
 
-    confidence = probabilities["finetuned"].max(1)
-    correct = predicted["finetuned"] == y
     # Five unknown product types help to choose the limit. The other five only test it.
     known_unknown = is_other & held_out["label"].isin(OUT_OF_SCOPE[:5])
     new_unknown = is_other & ~known_unknown
-    accuracy_only = confidence_limit(confidence[is_val], correct[is_val], TARGET_ACCURACY)
-    chosen = max(accuracy_only, float(np.quantile(confidence[known_unknown], TARGET_REJECTED)))
-    LIMIT.write_text(json.dumps({"confidence_limit": chosen}))
-    for name, limit in {"accuracy_only": accuracy_only, "chosen": chosen}.items():
+
+    def choose_limits(confidence: np.ndarray, correct: np.ndarray) -> tuple[float, float]:
+        """Return the limit for the accuracy only, and the limit for both rules."""
+        accuracy_only = confidence_limit(confidence[is_val], correct[is_val], TARGET_ACCURACY)
+        unknown = float(np.quantile(confidence[known_unknown], TARGET_REJECTED))
+        return accuracy_only, max(accuracy_only, unknown)
+
+    def describe(confidence: np.ndarray, correct: np.ndarray, limit: float) -> dict:
         accepted = confidence >= limit
-        metrics[f"limit_{name}"] = {
+        return {
             "confidence_limit": round(limit, 3),
             "coverage": round(accepted[is_test].mean(), 3),
             "accuracy": round(correct[is_test & accepted].mean(), 3),
             "unknown_products_rejected": round(1 - accepted[new_unknown].mean(), 3),
             "unknown_products": int(new_unknown.sum()),
         }
+
+    simple = probabilities["frozen"].max(1), predicted["frozen"] == y
+    confidence, correct = probabilities["finetuned"].max(1), predicted["finetuned"] == y
+    accuracy_only, chosen = choose_limits(confidence, correct)
+    simple_limit = choose_limits(*simple)[1]
+    metrics["limit_accuracy_only"] = describe(confidence, correct, accuracy_only)
+    metrics["limit_chosen"] = describe(confidence, correct, chosen)
+    metrics["limit_frozen"] = describe(*simple, simple_limit)
+    LIMITS.write_text(json.dumps({"image_baseline": simple_limit, "image_classifier": chosen}))
 
     errors = pd.DataFrame({"true": y, "predicted": predicted["finetuned"]})[is_test & ~correct]
     pairs = errors.value_counts().head(8)

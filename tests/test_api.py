@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from tiny_models import save_tiny_models
 
-from listing_assistant.api import app
+from listing_assistant.api import app, version_for
 from listing_assistant.assistant import read_image
 
 
@@ -18,8 +18,10 @@ def models(tmp_path_factory):
 
 
 def client(folder, monkeypatch, limit: float) -> TestClient:
-    (folder / "confidence_limit.json").write_text(json.dumps({"confidence_limit": limit}))
+    limits = {"image_classifier": limit, "image_baseline": limit}
+    (folder / "confidence_limits.json").write_text(json.dumps(limits))
     monkeypatch.setenv("MODEL_DIR", str(folder))
+    monkeypatch.setenv("EVENT_LOG", str(folder / "events.jsonl"))
     return TestClient(app)
 
 
@@ -70,3 +72,41 @@ def test_title_rejects_wrong_input(models, monkeypatch):
     with client(models, monkeypatch, 0.5) as c:
         assert c.post("/title", json={"text": "Red", "category": "car"}).status_code == 422
         assert c.post("/title", json={"text": "a" * 501}).status_code == 422
+
+
+def test_half_of_the_sellers_get_version_b_and_keep_it():
+    versions = [version_for(f"seller-{i}", 0.5) for i in range(10_000)]
+    assert 4_800 < versions.count("B") < 5_200
+    assert versions == [version_for(f"seller-{i}", 0.5) for i in range(10_000)]
+    assert version_for("seller-1", 1.0) == "B" and version_for("seller-1", 0.0) == "A"
+
+
+def test_published_products_are_recorded_with_the_version(models, monkeypatch):
+    monkeypatch.setenv("SHARE_B", "0.5")
+    sellers = {version_for(f"s{i}", 0.5): f"s{i}" for i in range(20)}
+    assert set(sellers) == {"A", "B"}
+    with client(models, monkeypatch, 0.0) as c:
+        for version, seller in sellers.items():
+            answer = c.post("/category", files={"photo": picture()}, data={"seller": seller}).json()
+            event = {
+                "seller": seller,
+                "product": "p1",
+                "suggested": answer["category"],
+                "category": "unknown",
+                "waited_ms": 12.5,
+                "letters": 30,
+                "key_presses": 12,
+            }
+            assert c.post("/listing", json=event).status_code == 204
+            last = json.loads((models / "events.jsonl").read_text().splitlines()[-1])
+            assert last["version"] == version and last["key_presses"] == 12
+        page = c.get("/metrics").text
+    assert 'listings_total{version="A",work="manual"}' in page
+    assert 'answer_seconds_count{path="/category",status="200"}' in page
+
+
+def test_random_addresses_do_not_create_new_series(models, monkeypatch):
+    with client(models, monkeypatch, 0.5) as c:
+        assert c.get("/random-address-123").status_code == 404
+        page = c.get("/metrics").text
+    assert "random-address" not in page and 'path="other",status="404"' in page

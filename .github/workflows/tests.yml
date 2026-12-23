@@ -17,6 +17,10 @@ jobs:
       # The real models are not in git, so the container starts with small random models.
       - run: uv run --no-sync python tests/tiny_models.py models
       - run: docker build -t listing-assistant .
+      - name: Check the settings and alerts of Prometheus
+        run: >
+          docker compose run --rm --no-deps --entrypoint promtool
+          prometheus check config /etc/prometheus/prometheus.yml
       - name: Start the container and ask it for a title
         run: |
           docker run -d --name api -p 8000:8000 listing-assistant

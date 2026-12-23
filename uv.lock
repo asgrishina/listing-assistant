@@ -1532,6 +1532,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "pandas" },
     { name = "pillow" },
+    { name = "prometheus-client" },
     { name = "python-multipart" },
     { name = "uvicorn" },
 ]
@@ -1556,11 +1557,13 @@ dev = [
 ]
 train = [
     { name = "dvc" },
+    { name = "httpx" },
     { name = "matplotlib" },
     { name = "mlflow" },
     { name = "prefect" },
     { name = "pyarrow" },
     { name = "scikit-learn" },
+    { name = "scipy" },
     { name = "threadpoolctl" },
 ]
 
@@ -1569,6 +1572,7 @@ requires-dist = [
     { name = "fastapi" },
     { name = "pandas" },
     { name = "pillow" },
+    { name = "prometheus-client", specifier = ">=0.27.0" },
     { name = "python-multipart" },
     { name = "torch", marker = "extra == 'cpu'", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "listing-assistant", extra = "cpu" } },
     { name = "torch", marker = "extra == 'gpu'", index = "https://download.pytorch.org/whl/cu126", conflict = { package = "listing-assistant", extra = "gpu" } },
@@ -1586,11 +1590,13 @@ dev = [
 ]
 train = [
     { name = "dvc", specifier = ">=3.67.1" },
+    { name = "httpx", specifier = ">=0.29.0" },
     { name = "matplotlib" },
     { name = "mlflow", specifier = ">=3.19.0" },
     { name = "prefect", specifier = ">=3.9.8" },
     { name = "pyarrow" },
     { name = "scikit-learn" },
+    { name = "scipy", specifier = ">=1.18.1" },
     { name = "threadpoolctl", specifier = ">=3.8.0" },
 ]
 

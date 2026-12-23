@@ -50,6 +50,13 @@
   "unknown_products_rejected": 0.914,
   "unknown_products": 627
  },
+ "limit_frozen": {
+  "confidence_limit": 0.959,
+  "coverage": 0.786,
+  "accuracy": 0.989,
+  "unknown_products_rejected": 0.904,
+  "unknown_products": 627
+ },
  "top_confusions": [
   [
    "food",
