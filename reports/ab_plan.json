@@ -1,0 +1,16 @@
+{
+ "expected_manual_work": {
+  "A": 0.288,
+  "B": 0.189
+ },
+ "spread_between_sellers": 0.225,
+ "smallest_useful_gain": 0.03,
+ "sellers": 1800,
+ "permitted_increase_wrong_category": 0.01,
+ "permitted_increase_waiting_ms": 50,
+ "simulated_tests": {
+  "false_alarms": 0.053,
+  "false_alarms_with_a_look_every_200_sellers": 0.185,
+  "smallest_useful_gain_found": 0.818
+ }
+}
