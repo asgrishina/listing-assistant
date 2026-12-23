@@ -7,7 +7,8 @@ category is hard to find.
 
 **Result so far.** The image model fills in the category for 90 % of new product photos, and 99.0 % of
 these categories agree with the seller label. It sends the other photos to the seller for a manual choice.
-The autocomplete can save up to 64 % of the key presses for a title.
+The autocomplete can save up to 64 % of the key presses for a title. In an A/B test with 1,800 simulated sellers,
+the final image model reduced the products with manual category work from 30 % to 19 %.
 
 | Part | Status |
 |---|---|
@@ -15,7 +16,7 @@ The autocomplete can save up to 64 % of the key presses for a title.
 | 2. Title autocomplete: first words → next word | Done |
 | 3. REST API in a container | Done |
 | 4. Pipeline with data and model versions | Done |
-| 5. A/B test and monitoring dashboard (simulated traffic) | Planned |
+| 5. A/B test and monitoring dashboard (simulated sellers) | Done |
 
 ## 1. Image classifier
 
@@ -180,6 +181,9 @@ The website of the marketplace needs two answers, so the API has two functions.
 | `POST /category` | Photo (up to 10 MB) | Category, and the best three candidates with their confidence |
 | `POST /title` | Typed text and category | Up to three words that complete the text or come next |
 
+Section 5 uses two more addresses: `POST /listing` records a published product, and `GET /metrics` gives the live
+measurements.
+
 If the confidence is below the limit from Table 3, `category` is empty and the seller chooses from the candidates.
 Damaged images, files that are too large and unknown categories get a clear error. The API corrects the rotation of
 phone photos and puts transparent images on a white background, because the model learned from such photos.
@@ -223,7 +227,7 @@ this, and each tool has one task.
 | [DVC](https://dvc.org) | Knows the steps (Figure 6), runs only the steps that changed, and stores each version of the data files and models |
 | [MLflow](https://mlflow.org) | Records the settings and the learning curve of each training |
 | [Prefect](https://www.prefect.io) | Runs the retraining on a schedule and applies the quality gate |
-| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code, runs the tests, builds the container and sends a request to it |
+| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code and the alert rules, runs the tests, builds the container and sends a request to it |
 
 ```mermaid
 flowchart LR
@@ -278,6 +282,105 @@ reports were the same as before.
 - The gate compares with the last accepted version, so several small losses can add up.
 - The stored versions are only on my computer. Another person must run all steps to get the models.
 
+## 5. A/B test and monitoring
+
+**The sellers in this section are simulated.** This project has no real users. The photos, titles and categories are the
+test data of sections 1 and 2, but I invented the behaviour of the sellers (Table 10). The section shows the method. It
+does not prove the size of the gain in a real marketplace.
+
+### Question
+
+The fine-tuned network needs about 20 minutes of training on a GPU. The simple model (frozen features) trains in about
+one minute. Both answer a photo in the same time. Is the network worth the longer training?
+
+- **Version A** is the simple model, and **version B** is the fine-tuned network. Each version has its own confidence
+  limit, chosen with the same two rules (section 1). On the test photos, A fills in 78.6 % of the categories and
+  B 89.7 %, and 99 % of them are correct for both.
+- **Main measure:** share of the products with manual category work. The seller must choose the category because the model
+  is not sure, or must correct a wrong one.
+
+I did not test the combined title model from section 2. Its gain is less than half a key press for each title, and a
+test would need about 9,300 sellers to find it.
+
+**Table 10.** Invented behaviour of the simulated sellers. The third row matters most: a wrong category that nobody
+notices is not manual work, but it makes the product hard to find. Therefore, Table 11 checks it separately.
+
+| Behaviour | Assumption |
+|---|---|
+| Products of one seller | 2 to 8 |
+| Products that fit no category | 10 % |
+| The seller notices a wrong category | In 70 % of the cases on average, different for each seller |
+| The seller uses the title suggestions | 30 % of the sellers, who look at the screen before 60 % of the key presses on average |
+
+### Plan
+
+I fixed the [plan](reports/ab_plan.json) before the test, in a separate commit.
+
+- **Split.** A hash of the seller name selects the version. The same seller always gets the same version.
+- **Number of sellers.** A gain below 3 points is not worth the longer training. To find a gain of 3 points with 80 %
+  probability, the test needs 1,800 sellers.
+- **One decision, at the end.** I checked the plan with 4,000 simulated tests. If both groups get the same model, the
+  test reports a false difference in 5.3 % of the cases, as planned. If I looked at the result after every 200
+  sellers and stopped at the first significant difference, this would happen in 18.5 % of the cases.
+
+### Result
+
+**Table 11.** Result of the test with 892 sellers in group A and 908 in group B. The network must pass all five
+rules. "Difference" is B minus A, with the 95 % interval in brackets.
+
+| Rule | A | B | Difference | Passed |
+|---|---|---|---|---|
+| The split of the sellers is fair | 892 sellers | 908 sellers | p = 0.72 | Yes |
+| Less manual work, and the difference is not chance | 29.6 % | 18.8 % | −10.8 points (−12.7 to −8.9) | Yes |
+| The gain is at least 3 points | | | 10.8 points | Yes |
+| At most 1 point more products in a wrong category | 0.32 % | 0.83 % | 0.51 points (0.16 to 0.85) | Yes |
+| Waiting time of 95 % of the photos: at most 50 ms longer | 152 ms | 151 ms | −1 ms | Yes |
+
+![Gain while the sellers arrive](reports/figures/ab_test_gain.png)
+
+**Figure 7.** Gain of version B while the sellers arrive. The line is the gain, and the blue area is its 95 % interval.
+After 500 sellers the gain looked like 14 points, but the final value is 10.8 points: an early look can mislead. The
+area becomes narrower with more sellers, and at the end it is completely above the smallest useful gain (dashed line).
+
+**Decision.** The network passes all five rules, so version B is now the standard setting for all sellers. It removes more
+than a third of the manual category work. The offline results predict a gain of 9.9 points, which is inside the interval.
+
+**One value needed a closer look.** Version B published more products in a wrong category. The difference is inside the
+permitted limit, but it is larger than chance normally gives (p = 0.004). Both models suggested a wrong category almost
+equally often: A for 1.5 % of the products and B for 1.7 %. But the sellers in group B overlooked 38 of these errors, when
+24 were expected. The simulated sellers do not know their version, so this was chance. The prediction for 100,000 sellers
+confirms it: 0.52 % for A and 0.50 % for B. In a company, I would release version B and check a sample of the
+products by hand for some more weeks.
+
+### Monitoring
+
+Prometheus reads the measurements of the API every 5 seconds and checks four [alert rules](monitoring/alerts.yml): the API
+does not answer, server errors, slow photos, and few automatic categories. Grafana shows them on a dashboard.
+
+The last alert is the most important one for a model. In production nobody knows the true categories, so the accuracy is
+not visible. But if sellers send new kinds of products, the model is less often sure, and this is visible within minutes.
+To test the alert, I sent normal sellers first, and then a second wave in which half of the products fit no category.
+
+![Dashboard](reports/figures/dashboard.png)
+
+**Figure 8.** The dashboard in this test: normal sellers until 12:13, then the second wave. Read the two charts below the
+numbers first. Left: the share of automatic categories falls from 78 % to 45 % when the unknown products arrive. It
+crosses the dashed line, and the alert at the bottom right starts about 2 minutes after the start of the wave. Right:
+version B (blue) always needs less manual work than version A (orange), but unknown products give work with both
+versions.
+
+I also compared the dashboard with the event log of the API. In my first version, the dashboard showed an answer time of
+217 ms when the log had 172 ms, because the API counted the times in steps that were too large. With smaller steps, both
+show the same time (about 150 ms).
+
+### Limits
+
+- The sellers use the same test photos as section 1. The test therefore cannot show problems with new photos, for example
+  from phones.
+- The simulation knows the true category of each product. In a company, a person must check a sample of the products.
+- A real test must run for complete weeks, because sellers can behave differently on weekends.
+- The alerts are visible on the dashboard only. Nobody gets a message.
+
 ## Run it
 
 You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB of disk space.
@@ -288,7 +391,20 @@ uv run dvc repro                                   # download the data (3 GB) an
 uv run pytest
 
 uv run uvicorn listing_assistant.api:app           # API without Docker
+docker compose up --build                          # API with dashboard on localhost:3000
+uv run python -m listing_assistant.simulate_sellers --sellers 100     # traffic for the dashboard
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db    # training records on localhost:5000
+```
+
+The A/B test, with its plan and its analysis:
+
+```bash
+uv run python -m listing_assistant.ab_test plan
+docker compose down --volumes                      # start with an empty event log
+SHARE_B=0.5 docker compose up --build -d
+uv run python -m listing_assistant.simulate_sellers --sellers 1800
+docker compose cp api:/app/logs/events.jsonl reports/ab_events.jsonl && gzip -nf reports/ab_events.jsonl
+uv run python -m listing_assistant.ab_test analyse
 ```
 
 Retraining with the quality gate, once or each Monday:

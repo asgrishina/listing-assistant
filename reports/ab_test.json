@@ -1,0 +1,49 @@
+{
+ "sellers": {
+  "A": 892,
+  "B": 908,
+  "split_p": 0.7237
+ },
+ "products": {
+  "A": 4633,
+  "B": 4442
+ },
+ "manual_work": {
+  "A": 0.2959,
+  "B": 0.188,
+  "difference": -0.1079,
+  "low": -0.1272,
+  "high": -0.08865,
+  "p": 3.353e-27
+ },
+ "wrong_category": {
+  "A": 0.00324,
+  "B": 0.008291,
+  "difference": 0.005051,
+  "low": 0.001624,
+  "high": 0.008478,
+  "p": 0.003898
+ },
+ "waiting_ms_95": {
+  "A": 151.5,
+  "B": 150.9
+ },
+ "rules": {
+  "the split of the sellers is fair": true,
+  "the gain is significant": true,
+  "the gain is useful": true,
+  "not more wrong categories": true,
+  "not slower": true
+ },
+ "release_b": true,
+ "predicted": {
+  "A": {
+   "manual_work": 0.2945,
+   "wrong_category": 0.005208
+  },
+  "B": {
+   "manual_work": 0.1957,
+   "wrong_category": 0.005031
+  }
+ }
+}
