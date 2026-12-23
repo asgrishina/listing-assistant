@@ -198,7 +198,9 @@ curl -H 'content-type: application/json' \
 # {"words":["End","Coffee","Nightstand"]}
 ```
 
-The page `localhost:8000/docs` lets you try both functions in the browser.
+The page `localhost:8000/docs` lets you try both functions in the browser. The dashboard from
+section 5 uses the same port. If Docker reports `port is already allocated`, first stop the dashboard with
+`docker compose down`.
 
 **Table 6.** Median response times of the container on a laptop processor (8 threads, no GPU) with 400 test photos.
 Each cell shows two measurements: on a cool computer, and on a warm computer with other programs open. A warm
