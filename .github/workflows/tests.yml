@@ -1,5 +1,5 @@
 name: tests
-on: push
+on: [push, workflow_dispatch]
 permissions:
   contents: read
 
@@ -32,3 +32,28 @@ jobs:
             localhost:8000/title | grep Rug
       - if: failure()
         run: docker logs api
+
+  publish:
+    needs: tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The trained models are not in git. They come from the latest release.
+      - run: >
+          curl --fail --location
+          https://github.com/${{ github.repository }}/releases/latest/download/models.tar.gz
+          | tar -xz demo/models
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: demo
+      - id: page
+        uses: actions/deploy-pages@v5

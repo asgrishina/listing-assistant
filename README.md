@@ -4,6 +4,9 @@
 
 A seller uploads a product photo. The system suggests the category and completes the title.
 
+**[Try the demo page](https://asgrishina.github.io/listing-assistant/).** It runs in your browser, and your photos stay
+on your device.
+
 **Problem.** Sellers choose categories and type titles by hand. This is slow, and a product in the wrong
 category is hard to find.
 
@@ -225,10 +228,15 @@ Damaged images, files that are too large and unknown categories get a clear erro
 phone photos and puts transparent images on a white background, because the model learned from such photos.
 
 ```bash
-docker build -t listing-assistant .          # needs the trained models in models/
+# Download the trained models (56 MB) into models/ and demo/models/
+curl -L https://github.com/asgrishina/listing-assistant/releases/latest/download/models.tar.gz | tar -xz
+
+docker build -t listing-assistant .
 docker run --rm -p 8000:8000 listing-assistant
 
-curl -F photo=@photo.jpg localhost:8000/category
+
+# In a second terminal
+curl -F photo=@demo/examples/sofa.jpg localhost:8000/category
 curl -H 'content-type: application/json' \
   -d '{"text": "Modern Round ", "category": "table_desk"}' localhost:8000/title
 # {"words":["End","Coffee","Nightstand"]}
@@ -265,7 +273,7 @@ this, and each tool has one task.
 | [DVC](https://dvc.org) | Knows the steps (Figure 8), runs only the steps that changed, and stores each version of the data files and models |
 | [MLflow](https://mlflow.org) | Records the settings and the learning curve of each training |
 | [Prefect](https://www.prefect.io) | Runs the retraining on a schedule and applies the quality gate |
-| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code and the alert rules, runs the tests, tests the demo page in three browsers, builds the container and sends a request to it |
+| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code and the alert rules, runs the tests, tests the demo page in three browsers, builds the container and sends a request to it. If all this passes on `main`, publishes the demo page |
 
 ```mermaid
 flowchart LR
@@ -319,7 +327,8 @@ reports were the same as before.
 - The dataset does not change, so a scheduled run normally finds nothing to do. In a real marketplace, the download step
   would get the new listings.
 - The gate compares with the last accepted version, so several small losses can add up.
-- The stored versions are only on my computer. Another person must run all steps to get the models.
+- The stored versions are only on my computer. The [latest release](https://github.com/asgrishina/listing-assistant/releases/latest)
+  contains the current models, but not the data and the older versions.
 
 ## 5. A/B test and monitoring
 
@@ -422,15 +431,16 @@ show the same time (about 150 ms).
 
 ## 6. Demo page
 
-The folder [demo](demo) contains a web page where you can try both models. You upload a product photo or use an example.
-The page suggests the category and completes the title (Figure 1).
+You can try both models on the [demo page](https://asgrishina.github.io/listing-assistant/). You upload a product photo or
+use an example. The page suggests the category and completes the title (Figure 1).
 
 ### The models run in the browser
 
 The page has no server. The browser downloads the two models (16 MB) and ONNX Runtime (3 MB), a library that runs neural
 networks on many systems. This has two advantages:
 
-- A host for simple files is sufficient. The page costs nothing, and it is always available.
+- A host for simple files is sufficient. GitHub Pages serves the folder [demo](demo) for free, and the page is always
+  available.
 - The photo and the text stay on the device of the visitor.
 
 It also has a risk. The browser needs a second version of the code in JavaScript, and a small difference from the Python
@@ -460,8 +470,9 @@ page stores the weights with 16 bits instead of 32. This halves the download and
 
 ## Run it
 
-You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 20 GB of disk space. The tests also run without
-a GPU, if you use `--extra cpu` in the first command.
+With the trained models (section 3), you can start the API and the demo page without a GPU and without the data. To repeat
+all steps, you need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 20 GB of disk space. The tests also
+run without a GPU, if you use `--extra cpu` in the first command.
 
 ```bash
 uv sync --extra gpu
@@ -499,7 +510,20 @@ PREFECT_API_URL=http://127.0.0.1:4200/api uv run python -m listing_assistant.ret
 If the computer stops during a retraining, go back to the last version with
 `git restore dvc.lock reports && uv run dvc checkout --force`.
 
-## Data credit
+Publish new models as a release, and then update the demo page:
+
+```bash
+tar -czf models.tar.gz --owner=0 --group=0 models demo/models
+gh release create v1.1 models.tar.gz
+gh workflow run tests.yml                          # runs the tests, then publishes the page
+```
+
+## Licence and data credit
+
+The code has the [MIT licence](LICENSE). The trained models learned from the dataset below, and the image models start
+from the MobileNetV3 weights of [torchvision](https://github.com/pytorch/vision#pre-trained-model-license). The terms of
+these two sources also apply to the models.
+
 
 Amazon Berkeley Objects (c) Amazon.com, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dataset by Matthieu Guillaumin, Thomas Dideriksen,
