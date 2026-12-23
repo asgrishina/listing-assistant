@@ -1,23 +1,55 @@
 # Listing assistant for an online marketplace
 
+[![tests](https://github.com/asgrishina/listing-assistant/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/asgrishina/listing-assistant/actions/workflows/tests.yml)
+
 A seller uploads a product photo. The system suggests the category and completes the title.
 
 **Problem.** Sellers choose categories and type titles by hand. This is slow, and a product in the wrong
 category is hard to find.
 
-**Result so far.** The image model fills in the category for 90 % of new product photos, and 99.0 % of
-these categories agree with the seller label. It sends the other photos to the seller for a manual choice.
-The autocomplete can save up to 64 % of the key presses for a title. In an A/B test with 1,800 simulated sellers,
-the final image model reduced the products with manual category work from 30 % to 19 %.
+**Result.** The system fills in the category for 90 % of new product photos, and 99 % of these categories agree with the
+seller label. It sends the other photos to the seller for a manual choice. The suggested words can save up to 64 % of the
+key presses for a title. In an A/B test with 1,800 simulated sellers, the final image model reduced the products with
+manual category work from 30 % to 19 %.
 
-| Part | Status |
-|---|---|
-| 1. Image classifier: photo → category | Done |
-| 2. Title autocomplete: first words → next word | Done |
-| 3. REST API in a container | Done |
-| 4. Pipeline with data and model versions | Done |
-| 5. A/B test and monitoring dashboard (simulated sellers) | Done |
-| 6. Demo page that runs both models in the browser | Done |
+![The demo page with a photo of a sofa](reports/figures/demo_page.png)
+
+**Figure 1.** The demo page (section 6). The visitor clicked on the first example photo. The assistant filled in the
+category, and the bars show how sure it is. Below the title are the suggested words. The last line counts the key presses
+that the visitor saved.
+
+**Table 1.** Parts of the project. The last column shows the most important result of each part.
+
+| Part | Methods and tools | Result |
+|---|---|---|
+| [1. Image classifier](#1-image-classifier) | Data cleaning, PyTorch, fine-tuned MobileNetV3 | Macro-F1 0.910 for 29 categories. A simpler model has 0.881 |
+| [2. Title autocomplete](#2-title-autocomplete) | Small Transformer, n-gram model | 63.9 % of the key presses saved. The n-gram model saves 62.6 % |
+| [3. REST API](#3-rest-api) | FastAPI, Docker | 22 ms for a photo without a GPU |
+| [4. Pipeline and versions](#4-pipeline-and-versions) | DVC, MLflow, Prefect, GitHub Actions | One command repeats all steps. A quality gate rejects worse models |
+| [5. A/B test and monitoring](#5-ab-test-and-monitoring) | Test plan, statistics, Prometheus, Grafana | Manual category work falls from 30 % to 19 % (simulated sellers) |
+| [6. Demo page](#6-demo-page) | ONNX Runtime, JavaScript | Same category as the Python code for 499 of 500 photos |
+
+```mermaid
+flowchart LR
+    data["Product data<br>147,702 listings"] --> training["Training pipeline<br>DVC, MLflow, Prefect"]
+    training --> gate{"Quality<br>gate"}
+    gate --> api["REST API<br>FastAPI, Docker"]
+    gate --> page["Demo page<br>ONNX Runtime"]
+    sellers["Simulated sellers<br>A/B test"] --> api
+    api --> dashboard["Dashboard, alerts<br>Prometheus, Grafana"]
+```
+
+**Figure 2.** How the parts work together, from left to right. The pipeline makes two models from the product data. Only
+models that pass the quality gate go to the API and to the demo page. The dashboard shows how the API works for the
+sellers.
+
+**Main lessons**
+
+- **Check the test data first.** The train and test data contained almost identical photos. Without the removal of 2,065
+  train photos, the test would be too easy (section 1).
+- **Compare with a simple model.** The n-gram model is only 1.3 points behind the Transformer (section 2).
+- **Repeat your own results.** The second training showed that one of my baselines was not stable, and that my quality
+  gate was too strict (section 4).
 
 ## 1. Image classifier
 
@@ -28,12 +60,12 @@ The source is [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazo
 
 ![One photo for each category](reports/figures/image_categories.png)
 
-**Figure 1.** One train photo for each of the 29 categories. Most photos have a white background, but rugs
+**Figure 3.** One train photo for each of the 29 categories. Most photos have a white background, but rugs
 and some furniture appear in a room. Photos from a phone camera are not in the data.
 
-The raw data has problems that would make the results wrong. Table 1 shows each problem and the solution.
+The raw data has problems that would make the results wrong. Table 2 shows each problem and the solution.
 
-**Table 1.** Data problems. The last two rows matter most: without them, the test would be too easy.
+**Table 2.** Data problems. The last two rows matter most: without them, the test would be too easy.
 
 | Problem | Solution |
 |---|---|
@@ -50,7 +82,7 @@ per product family.
 
 ### Models
 
-**Table 2.** Test results. The fine-tuned network is the best model. The 95 % interval of its gain over frozen
+**Table 3.** Test results. The fine-tuned network is the best model. The 95 % interval of its gain over frozen
 features is 0.016 to 0.041 macro-F1, so the gain is not a random effect of the test sample.
 
 | Model | Macro-F1 (95 % interval) | Accuracy | Correct category in top 3 |
@@ -59,12 +91,12 @@ features is 0.016 to 0.041 macro-F1, so the gain is not a random effect of the t
 | Frozen MobileNetV3 features + logistic regression | 0.881 (0.864–0.896) | 94.4 % | 98.6 % |
 | **Fine-tuned MobileNetV3** | **0.910 (0.894–0.922)** | **96.0 %** | **98.7 %** |
 
-I chose MobileNetV3-Large because it is small (17 MB). It trains in about 20 minutes on a GTX 1050 with 2 GB of
+I chose MobileNetV3-Large because it is small (17 MB). It trains in about 23 minutes on a GTX 1050 with 2 GB of
 memory, and a small network is a good fit for a server without a GPU.
 
 ![F1 for each category](reports/figures/image_f1_by_category.png)
 
-**Figure 2.** F1 for each category, from best to worst. The line between the points shows the gain from
+**Figure 4.** F1 for each category, from best to worst. The line between the points shows the gain from
 fine-tuning. The gain is largest for cabinets, tables, shelves, lamps and planters. For a few small categories, such
 as light bulbs, the frozen features are slightly better. `cabinet_dresser` and `supplement` stay weak: cabinets look
 like shelves and tables, and the source labels similar bottles as food or as supplement. Categories with fewer than
@@ -78,7 +110,7 @@ test photos, with two rules:
 1. At least 97 % of the automatic categories are correct.
 2. At least 90 % of products of unknown types (for example, tools) are rejected.
 
-**Table 3.** Effect of the limit. Accuracy alone is not a sufficient rule: it accepts 46 % of unknown products.
+**Table 4.** Effect of the limit. Accuracy alone is not a sufficient rule: it accepts 46 % of unknown products.
 I added the second rule after the first evaluation showed this problem. "Unknown products" are 627 photos of five
 product types that were not used for training or for the choice of the limit.
 
@@ -89,7 +121,7 @@ product types that were not used for training or for the choice of the limit.
 
 ![Accuracy against the share of automatic categories](reports/figures/image_coverage.png)
 
-**Figure 3.** Each point of the line is one possible limit. A strict limit is on the left: few automatic
+**Figure 5.** Each point of the line is one possible limit. A strict limit is on the left: few automatic
 categories, almost all correct. The orange point is the chosen limit. To the right of it, the accuracy falls
 quickly.
 
@@ -97,7 +129,7 @@ quickly.
 
 ![Most confident errors](reports/figures/image_errors.png)
 
-**Figure 4.** The 16 most confident errors on the test photos. The first line above each photo is the seller label,
+**Figure 6.** The 16 most confident errors on the test photos. The first line above each photo is the seller label,
 and the line with the arrow is the answer of the model. In at least 9 photos the seller label is wrong and the model
 is right: for example, batteries with the label `food` and earrings with the label `ring`. The model can therefore
 also help to find wrong labels in a catalogue. Most of the other errors are food against supplement.
@@ -106,16 +138,16 @@ also help to find wrong labels in a catalogue. Most of the other errors are food
 
 - The photos come from a professional catalogue. The accuracy on phone photos will be lower, and I did not
   measure it.
-- The labels contain errors (Figure 4), so the scores are approximate.
+- The labels contain errors (Figure 6), so the scores are approximate.
 - Some fabric samples with a pattern remain in the furniture categories.
 - Most products are Amazon's own brands. Other sellers can have different products.
 
 ## 2. Title autocomplete
 
 While the seller types, the system shows three words that can come next. The model also gets the category from
-the photo, so the same start of a title gives different suggestions (Table 4).
+the photo, so the same start of a title gives different suggestions (Table 5).
 
-**Table 4.** Best three suggestions of the Transformer for the same text in different categories. Compare the rows
+**Table 5.** Best three suggestions of the Transformer for the same text in different categories. Compare the rows
 with the same text: only the category changes.
 
 | Category from the photo | Seller typed | Suggestions |
@@ -140,9 +172,9 @@ I simulate a seller who types the test titles. The seller accepts the right word
 the screen. The measure is the share of key presses saved. A title needs 70 key presses on average without help.
 The highest possible value is 78 %, because each word needs at least one key press.
 
-**Table 5.** Key presses saved on the test titles. "New titles" are the 24 % of test titles that share less than half
+**Table 6.** Key presses saved on the test titles. "New titles" are the 24 % of test titles that share less than half
 of their words with any train title. The Transformer is better than the n-gram model, and the difference is larger
-for new titles. The 95 % interval of each value is about ±0.4 percentage points.
+for new titles. The 95 % interval of the values for all titles is about ±0.3 percentage points.
 
 | Model | All titles | New titles | Right word shown before the first letter |
 |---|---|---|---|
@@ -160,7 +192,7 @@ for new titles. The 95 % interval of each value is about ±0.4 percentage points
 
 ![Key presses saved for each category](reports/figures/text_saved_by_category.png)
 
-**Figure 5.** Key presses saved for each category, from best to worst. The line shows the gain of the Transformer over
+**Figure 7.** Key presses saved for each category, from best to worst. The line shows the gain of the Transformer over
 the n-gram model. Phone cases have fixed title patterns, so both models are equally good there. Categories with
 fewer than 50 titles have uncertain values.
 
@@ -175,7 +207,10 @@ fewer than 50 titles have uncertain values.
 
 ## 3. REST API
 
-The website of the marketplace needs two answers, so the API has two functions.
+The website of the marketplace needs two answers, so the API has two functions (Table 7).
+
+**Table 7.** Functions of the API. The answer for a photo always contains the best three candidates, so that the seller
+can choose quickly when the model is not sure.
 
 | Request | Input | Answer |
 |---|---|---|
@@ -185,7 +220,7 @@ The website of the marketplace needs two answers, so the API has two functions.
 Section 5 uses two more addresses: `POST /listing` records a published product, and `GET /metrics` gives the live
 measurements.
 
-If the confidence is below the limit from Table 3, `category` is empty and the seller chooses from the candidates.
+If the confidence is below the limit from Table 4, `category` is empty and the seller chooses from the candidates.
 Damaged images, files that are too large and unknown categories get a clear error. The API corrects the rotation of
 phone photos and puts transparent images on a white background, because the model learned from such photos.
 
@@ -203,7 +238,7 @@ The page `localhost:8000/docs` lets you try both functions in the browser. The d
 section 5 uses the same port. If Docker reports `port is already allocated`, first stop the dashboard with
 `docker compose down`.
 
-**Table 6.** Median response times of the container on a laptop processor (8 threads, no GPU) with 400 test photos.
+**Table 8.** Median response times of the container on a laptop processor (8 threads, no GPU) with 400 test photos.
 Each cell shows two measurements: on a cool computer, and on a warm computer with other programs open. A warm
 processor reduces its speed, so the second value is higher. A photo needs four times longer when four sellers send
 one at the same time, because all photos share one processor. More traffic needs more containers.
@@ -223,11 +258,11 @@ versions are fixed. The GPU packages alone would add several gigabytes to the im
 A company must be able to repeat the training, to update the models and to go back to an older version. Four tools do
 this, and each tool has one task.
 
-**Table 7.** Tools of the pipeline.
+**Table 9.** Tools of the pipeline.
 
 | Tool | Task |
 |---|---|
-| [DVC](https://dvc.org) | Knows the steps (Figure 6), runs only the steps that changed, and stores each version of the data files and models |
+| [DVC](https://dvc.org) | Knows the steps (Figure 8), runs only the steps that changed, and stores each version of the data files and models |
 | [MLflow](https://mlflow.org) | Records the settings and the learning curve of each training |
 | [Prefect](https://www.prefect.io) | Runs the retraining on a schedule and applies the quality gate |
 | [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code and the alert rules, runs the tests, tests the demo page in three browsers, builds the container and sends a request to it |
@@ -240,16 +275,16 @@ flowchart LR
     train_image & evaluate_image & train_text --> export_demo
 ```
 
-**Figure 6.** Steps of the pipeline. An arrow means "is an input for". If I change only the title model, DVC runs only
+**Figure 8.** Steps of the pipeline. An arrow means "is an input for". If I change only the title model, DVC runs only
 `train_text`, `evaluate_text` and `export_demo`. All steps together need about one hour.
 
 ### Quality gate
 
 The flow in [retrain.py](src/listing_assistant/retrain.py) runs the steps and compares the test results with the last
-accepted version. If one value of Table 8 falls by more than the permitted loss, the flow restores the old models,
+accepted version. If one value of Table 10 falls by more than the permitted loss, the flow restores the old models,
 reports and data. It also does this when a step fails.
 
-**Table 8.** Values of the quality gate, and the result when I repeated all steps. The first three columns show that
+**Table 10.** Values of the quality gate, and the result when I repeated all steps. The first three columns show that
 the results are reproducible. The permitted loss is two standard errors of the value on the test data, rounded up. A
 smaller change can be chance.
 
@@ -261,7 +296,7 @@ smaller change can be chance.
 | Unknown products rejected | 93.0 % | 91.4 % | 2.5 points |
 | Key presses saved | 63.9 % | 63.9 % | 0.5 points |
 
-**Table 9.** Tests of the flow. After the second and the third test, the checksums of all models, data tables and
+**Table 11.** Tests of the flow. After the second and the third test, the checksums of all models, data tables and
 reports were the same as before.
 
 | Test | Result |
@@ -289,12 +324,12 @@ reports were the same as before.
 ## 5. A/B test and monitoring
 
 **The sellers in this section are simulated.** This project has no real users. The photos, titles and categories are the
-test data of sections 1 and 2, but I invented the behaviour of the sellers (Table 10). The section shows the method. It
+test data of sections 1 and 2, but I invented the behaviour of the sellers (Table 12). The section shows the method. It
 does not prove the size of the gain in a real marketplace.
 
 ### Question
 
-The fine-tuned network needs about 20 minutes of training on a GPU. The simple model (frozen features) trains in about
+The fine-tuned network needs about 23 minutes of training on a GPU. The simple model (frozen features) trains in about
 one minute. Both answer a photo in the same time. Is the network worth the longer training?
 
 - **Version A** is the simple model, and **version B** is the fine-tuned network. Each version has its own confidence
@@ -303,11 +338,11 @@ one minute. Both answer a photo in the same time. Is the network worth the longe
 - **Main measure:** share of the products with manual category work. The seller must choose the category because the model
   is not sure, or must correct a wrong one.
 
-I did not test the combined title model from section 2. Its gain is less than half a key press for each title, and a
+I did not test the combined title model from section 2. Its gain is only about half a key press for each title, and a
 test would need about 9,300 sellers to find it.
 
-**Table 10.** Invented behaviour of the simulated sellers. The third row matters most: a wrong category that nobody
-notices is not manual work, but it makes the product hard to find. Therefore, Table 11 checks it separately.
+**Table 12.** Invented behaviour of the simulated sellers. The third row matters most: a wrong category that nobody
+notices is not manual work, but it makes the product hard to find. Therefore, Table 13 checks it separately.
 
 | Behaviour | Assumption |
 |---|---|
@@ -329,7 +364,7 @@ I fixed the [plan](reports/ab_plan.json) before the test, in a separate commit.
 
 ### Result
 
-**Table 11.** Result of the test with 892 sellers in group A and 908 in group B. The network must pass all five
+**Table 13.** Result of the test with 892 sellers in group A and 908 in group B. The network must pass all five
 rules. "Difference" is B minus A, with the 95 % interval in brackets.
 
 | Rule | A | B | Difference | Passed |
@@ -342,7 +377,7 @@ rules. "Difference" is B minus A, with the 95 % interval in brackets.
 
 ![Gain while the sellers arrive](reports/figures/ab_test_gain.png)
 
-**Figure 7.** Gain of version B while the sellers arrive. The line is the gain, and the blue area is its 95 % interval.
+**Figure 9.** Gain of version B while the sellers arrive. The line is the gain, and the blue area is its 95 % interval.
 After 500 sellers the gain looked like 14 points, but the final value is 10.8 points: an early look can mislead. The
 area becomes narrower with more sellers, and at the end it is completely above the smallest useful gain (dashed line).
 
@@ -367,7 +402,7 @@ To test the alert, I sent normal sellers first, and then a second wave in which 
 
 ![Dashboard](reports/figures/dashboard.png)
 
-**Figure 8.** The dashboard in this test: normal sellers until 12:13, then the second wave. Read the two charts below the
+**Figure 10.** The dashboard in this test: normal sellers until 12:13, then the second wave. Read the two charts below the
 numbers first. Left: the share of automatic categories falls from 78 % to 45 % when the unknown products arrive. It
 crosses the dashed line, and the alert at the bottom right starts about 2 minutes after the start of the wave. Right:
 version B (blue) always needs less manual work than version A (orange), but unknown products give work with both
@@ -388,12 +423,7 @@ show the same time (about 150 ms).
 ## 6. Demo page
 
 The folder [demo](demo) contains a web page where you can try both models. You upload a product photo or use an example.
-The page suggests the category and completes the title.
-
-![The demo page with a photo of a sofa](reports/figures/demo_page.png)
-
-**Figure 9.** The demo page after a click on the first example photo. The right side shows the category with the best
-three candidates, and the title with the suggested words. The last line counts the key presses that you save.
+The page suggests the category and completes the title (Figure 1).
 
 ### The models run in the browser
 
@@ -410,9 +440,9 @@ code can make the answers worse without an error message. I use three measures a
   cannot do it differently.
 - After each push, GitHub opens the page in Chromium, Firefox and WebKit (the base of Safari) and compares its answers
   with the Python code. This test uses small models with random weights.
-- [check_demo.py](src/listing_assistant/check_demo.py) makes the same comparison with the trained models (Table 12).
+- [check_demo.py](src/listing_assistant/check_demo.py) makes the same comparison with the trained models (Table 14).
 
-**Table 12.** The page and the Python code answer the same questions: 500 photos and 500 unfinished titles from the test
+**Table 14.** The page and the Python code answer the same questions: 500 photos and 500 unfinished titles from the test
 data. A perfect result is 500. One photo differs, because its confidence of 0.738 is almost exactly at the limit. The
 page stores the weights with 16 bits instead of 32. This halves the download and changes a confidence by 0.007 or less.
 
@@ -430,7 +460,8 @@ page stores the weights with 16 bits instead of 32. This halves the download and
 
 ## Run it
 
-You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB of disk space.
+You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 20 GB of disk space. The tests also run without
+a GPU, if you use `--extra cpu` in the first command.
 
 ```bash
 uv sync --extra gpu
