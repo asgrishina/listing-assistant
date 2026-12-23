@@ -179,7 +179,7 @@ def main() -> None:
     draw_photos(examples, list(examples["category"]), 10, FIGURES / "image_categories.png")
     worst = held_out.assign(p=confidence, guess=predicted["finetuned"])[is_test & ~correct]
     worst = worst.sort_values("p", ascending=False).head(16)
-    captions = [f"label: {r.category}\nmodel: {r.guess}" for r in worst.itertuples()]
+    captions = [f"{r.category}\n→ {r.guess}" for r in worst.itertuples()]
     draw_photos(worst, captions, 8, FIGURES / "image_errors.png")
 
 

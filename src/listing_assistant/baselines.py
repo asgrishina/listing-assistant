@@ -3,6 +3,8 @@
 Run: python -m listing_assistant.baselines
 """
 
+from concurrent.futures import ProcessPoolExecutor
+
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -10,11 +12,12 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from threadpoolctl import threadpool_limits
 
 from listing_assistant.features import DATASET, FEATURES
 from listing_assistant.image_model import load_square
 
-STRENGTHS = [100, 10, 1, 0.1]
+STRENGTHS = [100, 30, 10, 3]
 
 
 def thumbnail(path: str) -> np.ndarray:
@@ -27,9 +30,11 @@ def fit_best(name: str, x: np.ndarray, dataset: pd.DataFrame) -> None:
     rows = {s: (dataset["split"] == s).to_numpy() for s in ["train", "val"]}
     y = dataset["category"].to_numpy()
     best_score, best_model = -1.0, None
+    # The small tolerance matters: with the default, rounding differences change the best strength.
     for alpha in STRENGTHS:
         model = make_pipeline(
-            StandardScaler(), LogisticRegression(alpha=alpha, class_weight="balanced", max_iter=300)
+            StandardScaler(),
+            LogisticRegression(alpha=alpha, class_weight="balanced", tol=1e-7, max_iter=1000),
         )
         model.fit(x[rows["train"]], y[rows["train"]])
         score = f1_score(y[rows["val"]], model.predict(x[rows["val"]]), average="macro")
@@ -42,8 +47,11 @@ def fit_best(name: str, x: np.ndarray, dataset: pd.DataFrame) -> None:
 
 def main() -> None:
     dataset = pd.read_parquet(DATASET)
-    fit_best("thumbnail", np.stack([thumbnail(p) for p in dataset["path"]]), dataset)
-    fit_best("frozen", np.load(FEATURES), dataset)
+    with ProcessPoolExecutor(4) as pool:
+        thumbnails = np.stack(list(pool.map(thumbnail, dataset["path"], chunksize=64)))
+    with threadpool_limits(2):  # more threads wait for each other and need many times longer
+        fit_best("thumbnail", thumbnails, dataset)
+        fit_best("frozen", np.load(FEATURES), dataset)
 
 
 if __name__ == "__main__":

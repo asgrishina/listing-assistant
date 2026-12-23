@@ -3,72 +3,72 @@
  "models": {
   "thumbnail": {
    "val_macro_f1": 0.495,
-   "test_macro_f1": 0.483,
+   "test_macro_f1": 0.485,
    "test_macro_f1_95": [
-    0.466,
-    0.499
+    0.468,
+    0.502
    ],
-   "test_accuracy": 0.64,
-   "test_top3_accuracy": 0.806
+   "test_accuracy": 0.641,
+   "test_top3_accuracy": 0.805
   },
   "frozen": {
    "val_macro_f1": 0.879,
-   "test_macro_f1": 0.873,
+   "test_macro_f1": 0.881,
    "test_macro_f1_95": [
-    0.855,
-    0.888
+    0.864,
+    0.896
    ],
-   "test_accuracy": 0.941,
-   "test_top3_accuracy": 0.985
+   "test_accuracy": 0.944,
+   "test_top3_accuracy": 0.986
   },
   "finetuned": {
    "val_macro_f1": 0.908,
    "test_macro_f1": 0.91,
    "test_macro_f1_95": [
-    0.896,
-    0.923
+    0.894,
+    0.922
    ],
-   "test_accuracy": 0.962,
-   "test_top3_accuracy": 0.989
+   "test_accuracy": 0.96,
+   "test_top3_accuracy": 0.987
   }
  },
  "finetuned_minus_frozen_95": [
-  0.024,
-  0.052
+  0.016,
+  0.041
  ],
  "limit_accuracy_only": {
-  "confidence_limit": 0.364,
-  "coverage": 0.982,
-  "accuracy": 0.971,
-  "unknown_products_rejected": 0.553,
+  "confidence_limit": 0.358,
+  "coverage": 0.984,
+  "accuracy": 0.97,
+  "unknown_products_rejected": 0.544,
   "unknown_products": 627
  },
  "limit_chosen": {
-  "confidence_limit": 0.765,
-  "coverage": 0.894,
-  "accuracy": 0.991,
-  "unknown_products_rejected": 0.93,
+  "confidence_limit": 0.737,
+  "coverage": 0.897,
+  "accuracy": 0.99,
+  "unknown_products_rejected": 0.914,
   "unknown_products": 627
  },
  "top_confusions": [
   [
-   "supplement",
    "food",
+   "supplement",
    17
   ],
   [
-   "food",
    "supplement",
-   15
+   "food",
+   16
   ],
   [
    "chair_stool",
    "sofa",
-   7
+   8
   ],
   [
-   "table_desk",
-   "cabinet_dresser",
+   "phone_case",
+   "food",
    7
   ],
   [
@@ -79,16 +79,16 @@
   [
    "cabinet_dresser",
    "shelf",
-   6
+   5
+  ],
+  [
+   "table_desk",
+   "cabinet_dresser",
+   5
   ],
   [
    "sofa",
    "chair_stool",
-   4
-  ],
-  [
-   "cabinet_dresser",
-   "table_desk",
    4
   ]
  ]

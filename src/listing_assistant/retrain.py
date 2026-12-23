@@ -10,17 +10,17 @@ import sys
 
 from prefect import flow, get_run_logger, task
 
-TOLERANCE = 0.01  # normal difference between two trainings
 VERSIONED = ["dvc.lock", "reports"]
-# For each metrics file: the values that must not become worse. Higher is better for all.
+# For each metrics file: the values that must not become worse, and the loss that can be chance.
+# This loss is two standard errors of the value on the test data, rounded up to 0.005.
 GATE = {
-    "reports/image_metrics.json": [
-        ("models", "finetuned", "test_macro_f1"),
-        ("limit_chosen", "accuracy"),
-        ("limit_chosen", "coverage"),
-        ("limit_chosen", "unknown_products_rejected"),
-    ],
-    "reports/text_metrics.json": [("models", "transformer", "saved")],
+    "reports/image_metrics.json": {
+        ("models", "finetuned", "test_macro_f1"): 0.015,
+        ("limit_chosen", "accuracy"): 0.005,
+        ("limit_chosen", "coverage"): 0.01,
+        ("limit_chosen", "unknown_products_rejected"): 0.025,
+    },
+    "reports/text_metrics.json": {("models", "transformer", "saved"): 0.005},
 }
 
 
@@ -28,13 +28,13 @@ def run(*command: str) -> str:
     return subprocess.run(command, check=True, text=True, stdout=subprocess.PIPE).stdout
 
 
-def find_losses(old: dict, new: dict, keys: list[tuple]) -> list[str]:
+def find_losses(old: dict, new: dict, limits: dict[tuple, float]) -> list[str]:
     losses = []
-    for key in keys:
+    for key, limit in limits.items():
         before, after = old, new
         for part in key:
             before, after = before[part], after[part]
-        if after < before - TOLERANCE:
+        if after < before - limit:
             losses.append(f"{'.'.join(key)}: {before} -> {after}")
     return losses
 
@@ -43,7 +43,10 @@ def find_losses(old: dict, new: dict, keys: list[tuple]) -> list[str]:
 def check_clean() -> None:
     """The flow can restore these files later, so changes that are not committed would be lost."""
     if run("git", "status", "--porcelain", *VERSIONED):
-        raise RuntimeError(f"Commit or remove your changes in {VERSIONED} first")
+        raise RuntimeError(
+            f"{VERSIONED} have changes. Commit them, or go back to the last version: "
+            "git restore dvc.lock reports && dvc checkout --force"
+        )
 
 
 @task
@@ -56,10 +59,10 @@ def run_pipeline(force: bool) -> None:
 @task
 def compare_with_committed_version() -> list[str]:
     losses = []
-    for path, keys in GATE.items():
+    for path, limits in GATE.items():
         old = json.loads(run("git", "show", f"HEAD:{path}"))
         with open(path) as file:
-            losses += find_losses(old, json.load(file), keys)
+            losses += find_losses(old, json.load(file), limits)
     return losses
 
 
@@ -74,7 +77,11 @@ def retrain(force: bool = False) -> bool:
     """Return True if the new models are accepted."""
     logger = get_run_logger()
     check_clean()
-    run_pipeline(force)
+    try:
+        run_pipeline(force)
+    except Exception:
+        restore_committed_version()  # a failed step can leave incomplete models
+        raise
     losses = compare_with_committed_version()
     if losses:
         restore_committed_version()

@@ -41,27 +41,27 @@
    ],
    "shown_before_first_letter": 0.6315,
    "saved_familiar": 0.6598,
-   "saved_new": 0.5347
+   "saved_new": 0.5349
   },
   "transformer": {
    "saved": 0.6393,
    "saved_95": [
-    0.6362,
+    0.6363,
     0.6426
    ],
-   "shown_before_first_letter": 0.6595,
+   "shown_before_first_letter": 0.6597,
    "saved_familiar": 0.6703,
-   "saved_new": 0.5423
+   "saved_new": 0.5426
   },
   "mixed": {
-   "saved": 0.6467,
+   "saved": 0.6468,
    "saved_95": [
-    0.6436,
-    0.65
+    0.6438,
+    0.6501
    ],
    "shown_before_first_letter": 0.6892,
    "saved_familiar": 0.6794,
-   "saved_new": 0.5446
+   "saved_new": 0.5448
   }
  },
  "difference_95": {
@@ -71,12 +71,12 @@
   ],
   "category_for_transformer": [
    0.0094,
-   0.0101
+   0.0102
   ],
   "mixed_minus_transformer": [
    0.0069,
-   0.008
+   0.0081
   ]
  },
- "transformer_ms_on_cpu": 2.4
+ "transformer_ms_on_cpu": 3.1
 }

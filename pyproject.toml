@@ -25,6 +25,7 @@ train = [
     "prefect>=3.9.8",
     "pyarrow",
     "scikit-learn",
+    "threadpoolctl>=3.8.0",
 ]
 
 [tool.uv]
