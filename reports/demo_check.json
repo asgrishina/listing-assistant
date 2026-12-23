@@ -1,0 +1,20 @@
+{
+  "photos": 500,
+  "titles": 500,
+  "browsers": {
+    "chromium": {
+      "same_category": 499,
+      "same_best_candidate": 500,
+      "largest_confidence_difference": 0.0069,
+      "same_words": 500,
+      "median_photo_ms": 46
+    },
+    "firefox": {
+      "same_category": 499,
+      "same_best_candidate": 500,
+      "largest_confidence_difference": 0.0069,
+      "same_words": 500,
+      "median_photo_ms": 53
+    }
+  }
+}

@@ -13,7 +13,10 @@ jobs:
       - run: uv sync --locked --extra cpu
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync playwright install --with-deps --only-shell chromium firefox webkit
       - run: uv run --no-sync pytest -q
+        env:
+          BROWSERS: chromium firefox webkit # webkit is the base of Safari
       # The real models are not in git, so the container starts with small random models.
       - run: uv run --no-sync python tests/tiny_models.py models
       - run: docker build -t listing-assistant .

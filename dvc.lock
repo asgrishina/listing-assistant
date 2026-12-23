@@ -256,3 +256,28 @@ stages:
       hash: md5
       md5: 8af1aeec9578be51e44eab638b70244e
       size: 1422
+  export_demo:
+    cmd: python -m listing_assistant.export_demo
+    deps:
+    - path: models/confidence_limits.json
+      hash: md5
+      md5: 78217f771b395de5cb75267374e3a842
+      size: 78
+    - path: models/image_classifier.pt
+      hash: md5
+      md5: 165a276168f83d99628551689888d107
+      size: 17165629
+    - path: models/title_model.pt
+      hash: md5
+      md5: 74f415f395b47126ef1743bdd822b531
+      size: 15233893
+    - path: src/listing_assistant/export_demo.py
+      hash: md5
+      md5: 9722ca280ead7611adec1536824791fa
+      size: 4960
+    outs:
+    - path: demo/models
+      hash: md5
+      md5: 6d85f1880421f2944b14c02cb88ea46b.dir
+      size: 16203035
+      nfiles: 3

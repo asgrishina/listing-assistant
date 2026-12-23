@@ -1,0 +1,298 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f2ee, #131517);
+  --card: light-dark(#ffffff, #1c1f22);
+  --line: light-dark(#d9d7d0, #363b40);
+  --text: light-dark(#1b1d1f, #eceef0);
+  --quiet: light-dark(#5c6066, #a3a9b0);
+  --main: light-dark(#0b7d6e, #45cdb6);
+  --tint: light-dark(#e3f2ef, #17352f);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 17px;
+}
+
+a {
+  color: var(--main);
+}
+
+p,
+footer {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 24px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+header p {
+  max-width: 62ch;
+  font-size: 16px;
+}
+
+nav {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 14px;
+}
+
+button,
+select,
+input[type="text"] {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  border-color: var(--main);
+}
+
+:focus-visible,
+#drop:has(:focus-visible) {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+
+#listing {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 40px;
+  min-width: 0;
+  margin: 0;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+#listing > legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+#listing > section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+#listing:disabled #examples {
+  opacity: 0.4;
+}
+
+#listing:disabled #prompt,
+#listing:enabled #loading {
+  display: none;
+}
+
+/* Product photos have a white background, so this area stays white in the dark theme. */
+#drop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #5c6066;
+  cursor: pointer;
+}
+
+#drop:has(img:not([hidden])) {
+  border-style: solid;
+}
+
+#drop img {
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  background: #ffffff;
+  object-fit: contain;
+}
+
+#drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#examples {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+#examples button {
+  padding: 4px;
+  background: #ffffff;
+}
+
+#examples img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+select,
+input[type="text"] {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 17px;
+}
+
+#status {
+  min-height: 42px;
+}
+
+#candidates {
+  display: grid;
+  gap: 6px;
+  min-height: 132px;
+  margin-bottom: 16px;
+}
+
+#candidates button {
+  display: grid;
+  grid-template-columns: 11em 1fr 3.2em;
+  gap: 12px;
+  align-items: center;
+  height: 40px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+#candidates button[aria-pressed="true"] {
+  border-color: var(--main);
+  background: var(--tint);
+}
+
+meter {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--line);
+  appearance: none;
+}
+
+meter::-webkit-meter-bar {
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+meter::-webkit-meter-optimum-value {
+  border-radius: 4px;
+  background: var(--main);
+}
+
+meter::-moz-meter-bar {
+  border-radius: 4px;
+  background: var(--main);
+}
+
+#words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 38px;
+}
+
+#words button {
+  border-color: transparent;
+  background: var(--tint);
+}
+
+#words button:first-child {
+  border-color: var(--main);
+}
+
+#saved {
+  min-height: 21px;
+  color: var(--main);
+  font-weight: 600;
+}
+
+#about {
+  margin: 32px 0 24px;
+}
+
+#about ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 40px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#about li {
+  color: var(--quiet);
+}
+
+#about strong {
+  display: block;
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  header,
+  #listing,
+  #about ul {
+    grid-template-columns: 1fr;
+  }
+
+  #listing {
+    gap: 28px;
+    padding: 18px;
+  }
+
+  #candidates button {
+    grid-template-columns: 9.5em 1fr 3em;
+  }
+}

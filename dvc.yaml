@@ -89,3 +89,12 @@ stages:
       - reports/figures/text_saved_by_category.png: { cache: false }
     metrics:
       - reports/text_metrics.json: { cache: false }
+
+  export_demo:
+    cmd: python -m listing_assistant.export_demo
+    deps:
+      - models/confidence_limits.json
+      - models/image_classifier.pt
+      - models/title_model.pt
+      - src/listing_assistant/export_demo.py
+    outs: [demo/models]

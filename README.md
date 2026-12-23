@@ -17,6 +17,7 @@ the final image model reduced the products with manual category work from 30 % t
 | 3. REST API in a container | Done |
 | 4. Pipeline with data and model versions | Done |
 | 5. A/B test and monitoring dashboard (simulated sellers) | Done |
+| 6. Demo page that runs both models in the browser | Done |
 
 ## 1. Image classifier
 
@@ -229,17 +230,18 @@ this, and each tool has one task.
 | [DVC](https://dvc.org) | Knows the steps (Figure 6), runs only the steps that changed, and stores each version of the data files and models |
 | [MLflow](https://mlflow.org) | Records the settings and the learning curve of each training |
 | [Prefect](https://www.prefect.io) | Runs the retraining on a schedule and applies the quality gate |
-| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code and the alert rules, runs the tests, builds the container and sends a request to it |
+| [GitHub Actions](.github/workflows/tests.yml) | For each push: checks the code and the alert rules, runs the tests, tests the demo page in three browsers, builds the container and sends a request to it |
 
 ```mermaid
 flowchart LR
     download --> images --> features --> train_image --> evaluate_image
     features --> baselines --> evaluate_image
     images --> titles --> train_text --> evaluate_text
+    train_image & evaluate_image & train_text --> export_demo
 ```
 
 **Figure 6.** Steps of the pipeline. An arrow means "is an input for". If I change only the title model, DVC runs only
-`train_text` and `evaluate_text`. All steps together need about one hour.
+`train_text`, `evaluate_text` and `export_demo`. All steps together need about one hour.
 
 ### Quality gate
 
@@ -383,6 +385,49 @@ show the same time (about 150 ms).
 - A real test must run for complete weeks, because sellers can behave differently on weekends.
 - The alerts are visible on the dashboard only. Nobody gets a message.
 
+## 6. Demo page
+
+The folder [demo](demo) contains a web page where you can try both models. You upload a product photo or use an example.
+The page suggests the category and completes the title.
+
+![The demo page with a photo of a sofa](reports/figures/demo_page.png)
+
+**Figure 9.** The demo page after a click on the first example photo. The right side shows the category with the best
+three candidates, and the title with the suggested words. The last line counts the key presses that you save.
+
+### The models run in the browser
+
+The page has no server. The browser downloads the two models (16 MB) and ONNX Runtime (3 MB), a library that runs neural
+networks on many systems. This has two advantages:
+
+- A host for simple files is sufficient. The page costs nothing, and it is always available.
+- The photo and the text stay on the device of the visitor.
+
+It also has a risk. The browser needs a second version of the code in JavaScript, and a small difference from the Python
+code can make the answers worse without an error message. I use three measures against this:
+
+- The complete preparation of the photo (size, white border, colour scale) is a part of the model file, so the browser
+  cannot do it differently.
+- After each push, GitHub opens the page in Chromium, Firefox and WebKit (the base of Safari) and compares its answers
+  with the Python code. This test uses small models with random weights.
+- [check_demo.py](src/listing_assistant/check_demo.py) makes the same comparison with the trained models (Table 12).
+
+**Table 12.** The page and the Python code answer the same questions: 500 photos and 500 unfinished titles from the test
+data. A perfect result is 500. One photo differs, because its confidence of 0.738 is almost exactly at the limit. The
+page stores the weights with 16 bits instead of 32. This halves the download and changes a confidence by 0.007 or less.
+
+| Browser | Same category | Same best candidate | Same three words | Median time for a photo |
+|---|---|---|---|---|
+| Chromium | 499 | 500 | 500 | 46 ms |
+| Firefox | 499 | 500 | 500 | 53 ms |
+
+### Limits
+
+- The page reduces large photos to 1,024 pixels first, because a phone has little memory. In a separate check with 60
+  large photos, the category was always the same, but the confidence changed by up to 0.03.
+- I did not test the page on a real phone.
+- I selected the eight example photos to show sure and unsure answers. They are not a random sample.
+
 ## Run it
 
 You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB of disk space.
@@ -390,11 +435,13 @@ You need Linux, [uv](https://docs.astral.sh/uv/), an NVIDIA GPU and about 15 GB 
 ```bash
 uv sync --extra gpu
 uv run dvc repro                                   # download the data (3 GB) and run all steps
+uv run playwright install --only-shell chromium firefox     # browsers for the test of the demo page
 uv run pytest
 
 uv run uvicorn listing_assistant.api:app           # API without Docker
 docker compose up --build                          # API with dashboard on localhost:3000
 uv run python -m listing_assistant.simulate_sellers --sellers 100     # traffic for the dashboard
+uv run python -m http.server 8080 --directory demo          # demo page on localhost:8080
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db    # training records on localhost:5000
 ```
 
@@ -425,5 +472,5 @@ If the computer stops during a retraining, go back to the last version with
 
 Amazon Berkeley Objects (c) Amazon.com, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dataset by Matthieu Guillaumin, Thomas Dideriksen,
-Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. The figures show photos from this dataset, resized
-and padded.
+Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. The figures and the demo page show photos from
+this dataset, resized and padded.

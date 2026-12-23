@@ -18,12 +18,19 @@ cpu = ["torch", "torchvision"]  # small packages for the server
 gpu = ["torch", "torchvision"]  # for training
 
 [dependency-groups]
-dev = ["httpx", "pytest", "ruff"]
+dev = [
+    "httpx",
+    "playwright>=1.66.1",
+    "pytest",
+    "ruff",
+]
 train = [
     "dvc>=3.67.1",
     "httpx>=0.29.0",
     "matplotlib",
     "mlflow>=3.19.0",
+    "onnx>=1.24.0",
+    "onnxscript>=0.7.2",
     "prefect>=3.9.8",
     "pyarrow",
     "scikit-learn",

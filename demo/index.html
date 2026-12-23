@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Listing assistant: from a product photo to a category and a title</title>
+    <meta
+      name="description"
+      content="Two neural networks help a seller: one finds the category in the product photo, one completes the title. Both run in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 5h13l13 13-11 11L3 16z' fill='%230b7d6e'/><circle cx='9.5' cy='11' r='2.6' fill='white'/></svg>"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Listing assistant</h1>
+      <nav>
+        <a href="https://github.com/asgrishina/listing-assistant">Code and test results</a>
+        <button id="theme" type="button">Dark theme</button>
+      </nav>
+      <p>
+        You sell a product on a marketplace. One neural network finds the category in the photo. A second one
+        completes the title while you type.
+      </p>
+    </header>
+
+    <main>
+      <fieldset id="listing" disabled>
+        <legend>New product</legend>
+
+        <section>
+          <h2>Photo</h2>
+          <label id="drop">
+            <span id="loading" role="status">Loading the models</span>
+            <span id="prompt">Drop a photo here or <u>choose a file</u></span>
+            <img id="preview" alt="Your product photo" hidden />
+            <input id="file" type="file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <p>Or use an example. The model did not see these photos in the training.</p>
+          <div id="examples">
+            <button type="button"><img src="examples/sofa.jpg" alt="Green sofa" /></button>
+            <button type="button"><img src="examples/shoe.jpg" alt="Turquoise shoe" /></button>
+            <button type="button"><img src="examples/suitcase.jpg" alt="Orange suitcase" /></button>
+            <button type="button"><img src="examples/handbag.jpg" alt="Brown handbag" /></button>
+            <button type="button"><img src="examples/lamp.jpg" alt="Black desk lamp" /></button>
+            <button type="button"><img src="examples/rug.jpg" alt="Grey rug in a room" /></button>
+            <button type="button"><img src="examples/nightstand.jpg" alt="Wooden nightstand" /></button>
+            <button type="button"><img src="examples/headphones.jpg" alt="Blue headphones" /></button>
+          </div>
+        </section>
+
+        <section>
+          <h2><label for="category">Category</label></h2>
+          <select id="category"></select>
+          <p id="status" role="status">The assistant needs a photo.</p>
+          <div id="candidates"></div>
+
+          <h2><label for="title">Title</label></h2>
+          <input id="title" type="text" maxlength="200" autocomplete="off" spellcheck="false" />
+          <div id="words" aria-label="Suggested words"></div>
+          <p>Press Enter for the first word, or click a word. The category changes the suggestions.</p>
+          <p id="saved" role="status"></p>
+        </section>
+      </fieldset>
+
+      <section id="about">
+        <h2>What you see</h2>
+        <ul>
+          <li>
+            <strong>The assistant knows its limits.</strong> It fills in the category only if it is sure. In the test,
+            90 % of the photos got a category, and 99 % of these were correct. Try the nightstand and the headphones.
+          </li>
+          <li>
+            <strong>The photo helps with the title.</strong> A sofa and a shoe get different words. In the test, the
+            suggestions saved up to 64 % of the key presses.
+          </li>
+          <li>
+            <strong>Your photo stays on your device.</strong> Both networks run in the browser. The page does not send
+            your photo or your text to a server.
+          </li>
+          <li>
+            <strong>It can be wrong.</strong> The networks learned 29 categories from the professional photos and the
+            English titles of one catalogue. A phone photo with a full background is more difficult.
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      Example photos: <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>
+      (c) Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.
+    </footer>
+  </body>
+</html>
